@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Đăng nhập - Brew & Bite</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(120deg, #FFE1E1 0%, #FFD6C0 35%, #FFEAC7 100%);
+            min-height: 100vh;
+            margin: 0;
+        }
+        .navbar-custom {
+            background: white !important;
+            padding: 15px 0;
+            box-shadow: 0 3px 15px rgba(0,0,0,0.08);
+        }
+        .nav-link-custom {
+            color: #6C3A1F !important;
+            border-radius: 20px;
+            padding: 8px 18px !important;
+            font-weight: 500;
+        }
+        .nav-link-custom.active {
+            background: #FF9B73;
+            color: white !important;
+        }
+        .login-layout {
+            display: flex;
+            gap: 25px;
+            flex-wrap: wrap;
+            justify-content: center;
+            padding: 60px 20px;
+        }
+        .welcome-card, .form-card, .perks-card {
+            background: white;
+            border-radius: 25px;
+            padding: 25px;
+            width: 320px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.08);
+        }
+        .welcome-card {
+            text-align: center;
+        }
+        .welcome-card i {
+            font-size: 3rem;
+            display: inline-block;
+            margin-bottom: 10px;
+        }
+        .tab-buttons button {
+            flex: 1;
+            border: none;
+            background: #F7D8C3;
+            color: #6C3A1F;
+            font-weight: 600;
+            padding: 10px 0;
+            border-radius: 20px;
+        }
+        .tab-buttons button.active {
+            background: #6C3A1F;
+            color: white;
+        }
+        .form-control {
+            border-radius: 15px;
+        }
+        .primary-btn {
+            width: 100%;
+            border-radius: 20px;
+            background: #6C3A1F;
+            color: white;
+            border: none;
+            padding: 12px;
+            font-weight: 600;
+        }
+        .social-buttons button {
+            width: 48%;
+            border-radius: 20px;
+            border: 1px solid #FFBF9B;
+            padding: 8px 0;
+            background: white;
+        }
+        .perk-item {
+            background: #FFF4E4;
+            border-radius: 18px;
+            padding: 12px 15px;
+            margin-bottom: 10px;
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg navbar-custom">
+        <div class="container">
+            <a class="navbar-brand d-flex align-items-center gap-2" href="/">
+                <i class="bi bi-cup-hot"></i> Brew & Bite
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <div class="navbar-nav mx-auto">
+                    <a class="nav-link nav-link-custom" href="/">Trang chủ</a>
+                    <a class="nav-link nav-link-custom" href="/products">Thực đơn</a>
+                    <a class="nav-link nav-link-custom" href="/branches">Chi nhánh</a>
+                    <a class="nav-link nav-link-custom" href="/deals">Ưu đãi</a>
+                    <a class="nav-link nav-link-custom" href="/cart">Giỏ hàng</a>
+                    <a class="nav-link nav-link-custom" href="/about">Về chúng tôi</a>
+                </div>
+                <div class="auth-actions"></div>
+            </div>
+        </div>
+    </nav>
+
+    <section class="login-layout">
+
+
+        <div class="form-card">
+            <div class="tab-buttons d-flex mb-3">
+                <button class="active" id="loginTab" onclick="switchTab('login')">Đăng nhập</button>
+                <button id="registerTab" onclick="switchTab('register')">Đăng ký</button>
+            </div>
+
+            <div id="loginAlert" class="alert d-none" role="alert"></div>
+            <form id="loginForm">
+                <div class="mb-3">
+                    <label class="form-label">Email</label>
+                    <input type="email" class="form-control" id="loginEmail" placeholder="example@mail.com" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Mật khẩu</label>
+                    <input type="password" class="form-control" id="loginPassword" placeholder="••••••••" required>
+                </div>
+                <div class="d-flex justify-content-between mb-3">
+                    <div>
+                        <input type="checkbox" id="remember">
+                        <label for="remember" class="small">Nhớ tài khoản</label>
+                    </div>
+                    <a href="#" class="small text-decoration-none">Quên mật khẩu?</a>
+                </div>
+                <button type="submit" class="primary-btn mb-3">Đăng nhập</button>
+            </form>
+
+            <form id="registerForm" class="d-none">
+                <div id="registerAlert" class="alert d-none" role="alert"></div>
+                <div class="mb-3">
+                    <label class="form-label">Họ và tên</label>
+                    <input type="text" class="form-control" id="registerName" placeholder="Nguyễn Văn A">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Email</label>
+                    <input type="email" class="form-control" id="registerEmail" placeholder="example@mail.com">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Mật khẩu</label>
+                    <input type="password" class="form-control" id="registerPassword" placeholder="••••••••">
+                </div>
+                <button type="submit" class="primary-btn mb-3">Đăng ký</button>
+            </form>
+        </div>
+
+        <div class="perks-card">
+            <h5>🎁 Ưu đãi khi đăng ký</h5>
+            <div class="perk-item"><i>🧧</i> Voucher 50K cho đơn đầu tiên</div>
+            <div class="perk-item"><i>⭐</i> Tăng 2 cấp thành viên</div>
+            <div class="perk-item"><i>🚚</i> Freeship tối đa 20K</div>
+            <div class="perk-item"><i>🎂</i> Quà sinh nhật đặc biệt</div>
+        </div>
+    </section>
+
+    <script>
+        const loginForm = document.getElementById('loginForm');
+        const registerForm = document.getElementById('registerForm');
+        const loginTab = document.getElementById('loginTab');
+        const registerTab = document.getElementById('registerTab');
+        const loginAlert = document.getElementById('loginAlert');
+        const registerAlert = document.getElementById('registerAlert');
+
+        function switchTab(tab) {
+            if (tab === 'login') {
+                loginForm.classList.remove('d-none');
+                registerForm.classList.add('d-none');
+                loginTab.classList.add('active');
+                registerTab.classList.remove('active');
+                setAlert(registerAlert, '');
+            } else {
+                loginForm.classList.add('d-none');
+                registerForm.classList.remove('d-none');
+                loginTab.classList.remove('active');
+                registerTab.classList.add('active');
+                setAlert(loginAlert, '');
+            }
+        }
+
+        function setAlert(el, message, type = 'danger') {
+            if (!el) return;
+            if (!message) {
+                el.classList.add('d-none');
+                el.textContent = '';
+                return;
+            }
+            el.className = `alert alert-${type}`;
+            el.textContent = message;
+        }
+
+        loginForm.addEventListener('submit', async (event) => {
+            event.preventDefault();
+            setAlert(loginAlert, '');
+            const body = {
+                email: document.getElementById('loginEmail').value,
+                password: document.getElementById('loginPassword').value
+            };
+            const button = loginForm.querySelector('button[type="submit"]');
+            button.disabled = true;
+            button.textContent = 'Đang xử lý...';
+            try {
+                const res = await fetch('/api/auth/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(body)
+                });
+                const data = await res.json();
+                if (!data.success) throw new Error(data.message);
+                localStorage.setItem('brew_user', JSON.stringify(data.user));
+                // Dispatch event để các module khác biết user đã đăng nhập
+                window.dispatchEvent(new CustomEvent('brew:userchange', { 
+                    detail: data.user 
+                }));
+                setAlert(loginAlert, 'Đăng nhập thành công! Bạn sẽ được chuyển hướng...', 'success');
+                setTimeout(() => window.location.href = '/', 1500);
+            } catch (err) {
+                setAlert(loginAlert, err.message || 'Không thể đăng nhập');
+            } finally {
+                button.disabled = false;
+                button.textContent = 'Đăng nhập';
+            }
+        });
+
+        registerForm.addEventListener('submit', async (event) => {
+            event.preventDefault();
+            setAlert(registerAlert, '');
+            const body = {
+                full_name: document.getElementById('registerName').value,
+                email: document.getElementById('registerEmail').value,
+                password: document.getElementById('registerPassword').value
+            };
+            const button = registerForm.querySelector('button[type="submit"]');
+            button.disabled = true;
+            button.textContent = 'Đang đăng ký...';
+            try {
+                const res = await fetch('/api/auth/register', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(body)
+                });
+                const data = await res.json();
+                if (!data.success) throw new Error(data.message);
+                setAlert(registerAlert, 'Đăng ký thành công! Bạn có thể đăng nhập ngay.', 'success');
+                setTimeout(() => switchTab('login'), 1200);
+            } catch (err) {
+                setAlert(registerAlert, err.message || 'Không thể đăng ký');
+            } finally {
+                button.disabled = false;
+                button.textContent = 'Đăng ký';
+            }
+        });
+    </script>
+    <script src="/js/auth-ui.js"></script>
+</body>
+</html>
+

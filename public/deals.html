@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ưu đãi- Brew & Bite</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(180deg, #FFF9F4 0%, #FFF5F7 100%);
+            color: #5B2C25;
+            margin: 0;
+        }
+        .navbar-custom {
+            background: white !important;
+            padding: 15px 0;
+            box-shadow: 0 3px 15px rgba(0,0,0,0.08);
+        }
+        .nav-link-custom {
+            color: #5B2C25 !important;
+            border-radius: 20px;
+            padding: 8px 18px !important;
+            font-weight: 500;
+        }
+        .nav-link-custom.active {
+            background: #FF7F57;
+            color: white !important;
+        }
+        .login-btn {
+            background: #5B2C25;
+            color: white !important;
+            border-radius: 25px;
+            border: none;
+            padding: 10px 20px;
+            font-weight: 600;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+        }
+        .hero {
+            text-align: center;
+            padding: 70px 20px 30px;
+        }
+        .hero h1 {
+            font-size: 2.7rem;
+            font-weight: 700;
+            margin-bottom: 10px;
+        }
+        .voucher-grid {
+            max-width: 1000px;
+            margin: 0 auto 70px;
+        }
+        .voucher-card {
+            border: 2px dashed #FFB199;
+            border-radius: 30px;
+            padding: 25px;
+            height: 100%;
+            background: white;
+            background-image: linear-gradient(135deg, rgba(255,167,129,0.25), rgba(255,220,180,0.15));
+            position: relative;
+        }
+        .voucher-title {
+            font-size: 1.3rem;
+            font-weight: 700;
+        }
+        .voucher-desc {
+            color: #8C4F43;
+        }
+        .voucher-code {
+            border: 1px solid #F97316;
+            border-radius: 30px;
+            padding: 8px 16px;
+            font-weight: 700;
+            display: inline-block;
+            margin: 15px 0;
+        }
+        .copy-btn {
+            border: none;
+            border-radius: 25px;
+            background: #5B2C25;
+            color: white;
+            padding: 8px 18px;
+            font-weight: 600;
+        }
+        .badge-emoji {
+            font-size: 1.8rem;
+            display: inline-flex;
+            width: 45px;
+            height: 45px;
+            border-radius: 50%;
+            align-items: center;
+            justify-content: center;
+            background: white;
+            margin-bottom: 10px;
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg navbar-custom">
+        <div class="container">
+            <a class="navbar-brand d-flex align-items-center gap-2" href="/">
+                <i class="bi bi-cup-hot"></i> Brew & Bite
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <div class="navbar-nav mx-auto">
+                    <a class="nav-link nav-link-custom" href="/">Trang chủ</a>
+                    <a class="nav-link nav-link-custom" href="/products">Thực đơn</a>
+                    <a class="nav-link nav-link-custom" href="/branches">Chi nhánh</a>
+                    <a class="nav-link nav-link-custom active" href="/deals">Ưu đãi</a>
+                    <a class="nav-link nav-link-custom" href="/cart">Giỏ hàng</a>
+                    <a class="nav-link nav-link-custom" href="/about">Về chúng tôi</a>
+                </div>
+                <div class="d-flex align-items-center gap-2">
+                    <div class="auth-actions"></div>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <section class="hero">
+        <div class="container">
+            <h1>🎁 Ưu đãi đặc biệt</h1>
+            <p class="text-muted">Săn ngay các voucher hấp dẫn!</p>
+        </div>
+    </section>
+
+    <section class="voucher-grid container">
+        <div class="row g-4" id="voucherContainer"></div>
+    </section>
+
+    <script src="/js/app.js"></script>
+    <script>
+        async function loadVouchers() {
+            try {
+                const vouchers = await callAPI('/api/voucher/list');
+                renderVouchers(vouchers);
+            } catch (error) {
+                const errorMsg = handleApiError(error);
+                document.getElementById('voucherContainer').innerHTML = 
+                    `<div class="col-12 text-center text-danger">Lỗi: ${errorMsg}</div>`;
+            }
+        }
+
+        function formatDate(dateString) {
+            if (!dateString) return 'N/A';
+            const date = new Date(dateString);
+            return date.toLocaleDateString('vi-VN', {
+                day: '2-digit',
+                month: '2-digit',
+                year: 'numeric'
+            });
+        }
+
+        function getVoucherIcon(discountRate, conditionText) {
+            const condition = (conditionText || '').toLowerCase();
+            if (condition.includes('new') || condition.includes('welcome')) return '✨';
+            if (condition.includes('summer')) return '🔥';
+            if (condition.includes('festive') || condition.includes('noel')) return '🎉';
+            if (condition.includes('weekend')) return '☕';
+            if (discountRate >= 20) return '💝';
+            if (discountRate >= 15) return '🎁';
+            return '🔥';
+        }
+
+        function getVoucherTitle(discountRate, conditionText) {
+            if (discountRate >= 20) return `Giảm ${discountRate}%`;
+            if (discountRate >= 15) return `Giảm ${discountRate}%`;
+            if (discountRate >= 10) return `Giảm ${discountRate}%`;
+            return `Giảm ${discountRate}%`;
+        }
+
+        function renderVouchers(vouchers) {
+            const container = document.getElementById('voucherContainer');
+            
+            if (!vouchers || vouchers.length === 0) {
+                container.innerHTML = `
+                    <div class="col-12 text-center">
+                        <p class="text-muted">Hiện chưa có voucher nào</p>
+                    </div>
+                `;
+                return;
+            }
+
+            // Lọc chỉ hiển thị voucher còn hiệu lực (kiểm tra nhiều cách)
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+            
+            const activeVouchers = vouchers.filter(v => {
+                // Kiểm tra status
+                const statusOk = (v.status && (
+                    v.status.includes('hiệu lực') || 
+                    v.status === 'Còn hiệu lực' ||
+                    v.status.toLowerCase().includes('còn')
+                ));
+                
+                // Kiểm tra ngày thủ công nếu có
+                if (v.validity_start && v.validity_end) {
+                    const start = new Date(v.validity_start);
+                    const end = new Date(v.validity_end);
+                    start.setHours(0, 0, 0, 0);
+                    end.setHours(23, 59, 59, 999);
+                    const dateOk = today >= start && today <= end;
+                    return statusOk || dateOk;
+                }
+                
+                return statusOk;
+            });
+            
+            if (activeVouchers.length === 0) {
+                container.innerHTML = `
+                    <div class="col-12 text-center">
+                        <p class="text-muted">Hiện không có voucher nào còn hiệu lực</p>
+                        <small class="text-muted">Tổng số voucher: ${vouchers.length}</small>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = activeVouchers.map(v => {
+                const icon = getVoucherIcon(v.discount_rate, v.condition_text);
+                const title = getVoucherTitle(v.discount_rate, v.condition_text);
+                const desc = v.condition_text || `Giảm ${v.discount_rate}% cho đơn hàng`;
+                const code = v.voucher_code;
+                const expiry = formatDate(v.validity_end);
+                
+                return `
+                    <div class="col-md-6 col-lg-4">
+                        <div class="voucher-card">
+                            <div class="badge-emoji">${icon}</div>
+                            <div class="voucher-title">${title}</div>
+                            <p class="voucher-desc">${desc}</p>
+                            <div class="voucher-code">${code}</div>
+                            <p class="text-muted mb-3">HSD: ${expiry}</p>
+                            <button class="copy-btn" onclick="copyCode('${code}', this)">
+                                <i class="bi bi-clipboard"></i> Copy
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function copyCode(code, buttonElement) {
+            // Fallback method nếu clipboard API không khả dụng
+            const fallbackCopy = (text) => {
+                const textArea = document.createElement('textarea');
+                textArea.value = text;
+                textArea.style.position = 'fixed';
+                textArea.style.left = '-999999px';
+                document.body.appendChild(textArea);
+                textArea.select();
+                try {
+                    document.execCommand('copy');
+                    return true;
+                } catch (err) {
+                    return false;
+                } finally {
+                    document.body.removeChild(textArea);
+                }
+            };
+
+            // Thử dùng Clipboard API trước
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(code)
+                    .then(() => {
+                        showCopySuccess(buttonElement);
+                    })
+                    .catch(() => {
+                        // Fallback nếu Clipboard API thất bại
+                        if (fallbackCopy(code)) {
+                            showCopySuccess(buttonElement);
+                        } else {
+                            alert('Không thể copy. Vui lòng copy thủ công: ' + code);
+                        }
+                    });
+            } else {
+                // Dùng fallback method
+                if (fallbackCopy(code)) {
+                    showCopySuccess(buttonElement);
+                } else {
+                    alert('Không thể copy. Vui lòng copy thủ công: ' + code);
+                }
+            }
+        }
+
+        function showCopySuccess(buttonElement) {
+            if (!buttonElement) return;
+            const originalText = buttonElement.innerHTML;
+            buttonElement.innerHTML = '<i class="bi bi-check"></i> Đã copy!';
+            buttonElement.style.background = '#28a745';
+            setTimeout(() => {
+                buttonElement.innerHTML = originalText;
+                buttonElement.style.background = '';
+            }, 2000);
+        }
+
+        window.onload = loadVouchers;
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="/js/auth-ui.js"></script>
+    <script src="/js/session.js"></script>
+</body>
+</html>
+

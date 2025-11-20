@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Trang chủ - Brew & Bite</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        /* Header/Navigation */
+        .navbar-custom {
+            background: white !important;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            padding: 15px 0;
+        }
+        
+        .navbar-brand-custom {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            text-decoration: none;
+            color: #8B4513 !important;
+            font-weight: bold;
+            font-size: 1.5rem;
+        }
+        
+        .navbar-brand-custom .coffee-icon {
+            color: #8B4513;
+            font-size: 2rem;
+        }
+        
+        .navbar-brand-custom .tagline {
+            font-size: 0.85rem;
+            color: #999;
+            font-weight: normal;
+            display: block;
+            margin-top: -5px;
+        }
+        
+        .nav-link-custom {
+            color: #8B4513 !important;
+            font-weight: 500;
+            padding: 8px 20px !important;
+            border-radius: 20px;
+            transition: all 0.3s;
+            text-decoration: none;
+            margin: 0 5px;
+        }
+        
+        .nav-link-custom:hover {
+            background: rgba(139, 69, 19, 0.1);
+        }
+        
+        .nav-link-custom.active {
+            background: linear-gradient(135deg, #FF8C42 0%, #FF6B35 100%);
+            color: white !important;
+        }
+        
+        .header-actions {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+        }
+        
+        .cart-btn {
+            width: 45px;
+            height: 45px;
+            background: #FFE5E5;
+            border: none;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #8B4513;
+            font-size: 1.2rem;
+        }
+        
+        .login-btn {
+            background: #8B4513;
+            color: white;
+            border: none;
+            padding: 10px 25px;
+            border-radius: 25px;
+            font-weight: 500;
+        }
+        
+        /* Hero Section */
+        .hero-section {
+            background: linear-gradient(135deg, #FFE5D9 0%, #FFD1DC 50%, #E8D5FF 100%);
+            padding: 80px 0 120px;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .hero-content {
+            position: relative;
+            z-index: 2;
+        }
+        
+        .welcome-text {
+            font-size: 3.5rem;
+            font-weight: bold;
+            color: #8B4513;
+            line-height: 1.2;
+            margin-bottom: 20px;
+        }
+        
+        .welcome-text .brand-name {
+            font-size: 4.5rem;
+            background: linear-gradient(135deg, #8B4513 0%, #D2691E 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .hero-description {
+            color: #666;
+            font-size: 1.1rem;
+            margin-bottom: 15px;
+            line-height: 1.6;
+        }
+        
+        .hero-features {
+            color: #666;
+            font-size: 1rem;
+            margin-bottom: 30px;
+        }
+        
+        .hero-buttons {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+        
+        .btn-menu {
+            background: #8B4513;
+            color: white;
+            border: none;
+            padding: 15px 35px;
+            border-radius: 30px;
+            font-weight: 600;
+            font-size: 1.1rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .btn-deals {
+            background: white;
+            color: #FF6B35;
+            border: 2px solid #FF6B35;
+            padding: 15px 35px;
+            border-radius: 30px;
+            font-weight: 600;
+            font-size: 1.1rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        /* 3D Food Items */
+        .food-illustrations {
+            position: relative;
+            height: 500px;
+        }
+        
+        .food-item {
+            position: absolute;
+            animation: float 3s ease-in-out infinite;
+        }
+        
+        .food-item:nth-child(1) { top: 10%; right: 10%; animation-delay: 0s; }
+        .food-item:nth-child(2) { top: 20%; right: 30%; animation-delay: 0.5s; }
+        .food-item:nth-child(3) { top: 40%; right: 15%; animation-delay: 1s; }
+        .food-item:nth-child(4) { top: 50%; right: 35%; animation-delay: 1.5s; }
+        .food-item:nth-child(5) { top: 60%; right: 20%; animation-delay: 2s; }
+        .food-item:nth-child(6) { top: 70%; right: 40%; animation-delay: 2.5s; }
+        
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-20px); }
+        }
+        
+        .speech-bubble {
+            background: #FFF9E6;
+            padding: 15px 20px;
+            border-radius: 20px;
+            position: absolute;
+            top: 5%;
+            right: 5%;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            font-weight: 600;
+            color: #8B4513;
+        }
+        
+        .speech-bubble::after {
+            content: '';
+            position: absolute;
+            bottom: -10px;
+            left: 20px;
+            width: 0;
+            height: 0;
+            border-left: 10px solid transparent;
+            border-right: 10px solid transparent;
+            border-top: 10px solid #FFF9E6;
+        }
+        
+        .main-image {
+            position: absolute;
+            top: 15%;
+            right: 8%;
+            max-width: 300px;
+            width: auto;
+            height: auto;
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            z-index: 2;
+            animation: float 3s ease-in-out infinite;
+        }
+        
+        @media (max-width: 768px) {
+            .main-image {
+                max-width: 200px;
+                top: 20%;
+                right: 5%;
+            }
+        }
+        
+        .stars {
+            position: absolute;
+            top: 15%;
+            left: -5%;
+        }
+        
+        .star {
+            color: #FFD700;
+            font-size: 1.5rem;
+            margin: 0 3px;
+            animation: twinkle 2s ease-in-out infinite;
+        }
+        
+        .star:nth-child(2) { animation-delay: 0.3s; }
+        .star:nth-child(3) { animation-delay: 0.6s; }
+        
+        @keyframes twinkle {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.5; transform: scale(1.2); }
+        }
+        
+        /* Statistics Section */
+        .stats-section {
+            background: white;
+            padding: 60px 0;
+            margin-top: -60px;
+            position: relative;
+            z-index: 3;
+        }
+        
+        .stat-item {
+            text-align: center;
+            padding: 20px;
+        }
+        
+        .stat-icon {
+            font-size: 3rem;
+            color: #8B4513;
+            margin-bottom: 15px;
+        }
+        
+        .stat-number {
+            font-size: 2.5rem;
+            font-weight: bold;
+            color: #8B4513;
+            margin-bottom: 5px;
+        }
+        
+        .stat-label {
+            color: #666;
+            font-size: 1rem;
+        }
+        
+        /* Responsive */
+        @media (max-width: 768px) {
+            .welcome-text {
+                font-size: 2.5rem;
+            }
+            .welcome-text .brand-name {
+                font-size: 3rem;
+            }
+            .food-illustrations {
+                height: 300px;
+                margin-top: 30px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar navbar-expand-lg navbar-custom">
+        <div class="container">
+            <a class="navbar-brand-custom" href="/">
+                <i class="bi bi-cup-hot coffee-icon"></i>
+                <div>
+                    <div>Brew & Bite</div>
+                    <div class="tagline">Cà phê & Đồ ngon mỗi ngày</div>
+                </div>
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <div class="navbar-nav mx-auto">
+                    <a class="nav-link-custom active" href="/">
+                        <i class="bi bi-house-door"></i> Trang chủ
+                    </a>
+                    <a class="nav-link-custom" href="/products">
+                        <i class="bi bi-file-text"></i> Thực đơn
+                    </a>
+                    <a class="nav-link-custom" href="/branches">
+                        <i class="bi bi-building"></i> Chi nhánh
+                    </a>
+                    <a class="nav-link-custom" href="/deals">
+                        <i class="bi bi-gift"></i> Ưu đãi
+                    </a>
+                    <a class="nav-link-custom" href="/cart">
+                        <i class="bi bi-cart3"></i> Giỏ hàng
+                    </a>
+                    <a class="nav-link-custom" href="/about">
+                        <i class="bi bi-info-circle"></i> Về chúng tôi
+                    </a>
+                </div>
+                <div class="header-actions">
+                    <div class="auth-actions"></div>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <div class="hero-section">
+        <div class="container">
+            <div class="row align-items-center hero-content">
+                <div class="col-lg-6 mb-4 mb-lg-0">
+                    <div class="stars">
+                        <span class="star">⭐</span>
+                        <span class="star">⭐</span>
+                        <span class="star">⭐</span>
+                    </div>
+                    <h1 class="welcome-text">
+                        Chào mừng đến với<br>
+                        <span class="brand-name">Brew & Bite</span>
+                    </h1>
+                    <p class="hero-description">
+                        Nơi hương vị cà phê hòa quyện cùng những món ăn ngon tuyệt!
+                    </p>
+                    <p class="hero-features">
+                        Giao hàng nhanh chóng - Chất lượng đảm bảo <i class="bi bi-rocket-takeoff text-danger"></i>
+                    </p>
+                    <div class="hero-buttons">
+                        <button class="btn-menu" onclick="window.location.href='/products'">
+                            <i class="bi bi-cake2"></i> Xem thực đơn
+                        </button>
+                        <button class="btn-deals" onclick="window.location.href='/deals'">
+                            <i class="bi bi-gift"></i> Ưu đãi 
+                        </button>
+                    </div>
+                </div>
+                <div class="col-lg-6">
+                    <div class="food-illustrations">
+                        <div class="speech-bubble">
+                            Xin chào! 👋
+                        </div>
+                        <!-- Main Image -->
+                        <img src="/assets/main1.png" alt="Brew & Bite" class="main-image">
+                        <!-- Coffee Cup Large -->
+                        <div class="food-item" style="font-size: 5rem; color: #D8BFD8;">
+                            <i class="bi bi-cup-hot"></i>
+                        </div>
+                        <!-- Coffee Cup Small -->
+                        <div class="food-item" style="font-size: 3rem; color: #D8BFD8;">
+                            <i class="bi bi-cup-hot"></i>
+                        </div>
+                        <!-- Cake -->
+                        <div class="food-item" style="font-size: 4rem; color: #FFB6C1;">
+                            <i class="bi bi-cake2"></i>
+                        </div>
+                        <!-- Croissant -->
+                        <div class="food-item" style="font-size: 3.5rem; color: #DEB887;">
+                            <i class="bi bi-circle"></i>
+                        </div>
+                        <!-- Cupcake -->
+                        <div class="food-item" style="font-size: 3rem; color: #FFB6C1;">
+                            <i class="bi bi-circle-fill"></i>
+                        </div>
+                        <!-- Donut -->
+                        <div class="food-item" style="font-size: 2.5rem; color: #FFD700;">
+                            <i class="bi bi-circle"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+  
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="/js/auth-ui.js"></script>
+    <script src="/js/session.js"></script>
+    <script>
+        // Load statistics from API
+        async function loadStats() {
+            try {
+                const branchesRes = await fetch('/api/branches');
+                const branchesData = await branchesRes.json();
+                
+                if (branchesData.success && branchesData.data) {
+                    const branchCount = branchesData.data.length;
+                    document.getElementById('totalBranches').textContent = branchCount + '+';
+                }
+            } catch (err) {
+                console.error('Lỗi khi tải thống kê:', err);
+            }
+        }
+        
+        window.onload = function() {
+            loadStats();
+        };
+    </script>
+</body>
+</html>

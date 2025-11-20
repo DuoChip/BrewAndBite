@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quản lý Sản phẩm - Brew & Bite</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+    <style>
+        :root {
+            --coffee-dark: #8B4513;
+            --coffee-medium: #B87333;
+            --coffee-light: #FFF6EA;
+            --accent: #FFB347;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #FFF6EA;
+            color: #431407;
+            margin: 0;
+        }
+        .navbar-custom {
+            background: white !important;
+            padding: 15px 0;
+            box-shadow: 0 3px 20px rgba(0,0,0,0.08);
+        }
+        .navbar-brand {
+            font-weight: 700;
+            color: var(--coffee-dark) !important;
+            font-size: 1.5rem;
+        }
+        .nav-link-custom {
+            color: var(--coffee-dark) !important;
+            font-weight: 500;
+            border-radius: 20px;
+            padding: 8px 18px !important;
+            margin: 0 5px;
+        }
+        .nav-link-custom:hover {
+            background: rgba(139, 69, 19, 0.1);
+        }
+        .nav-link-custom.active {
+            background: var(--accent);
+            color: white !important;
+        }
+        .login-btn {
+            background: var(--coffee-dark);
+            color: white;
+            border: none;
+            border-radius: 25px;
+            padding: 10px 20px;
+            font-weight: 600;
+        }
+        .page-header {
+            background: linear-gradient(180deg, #F9F5FF 0%, #FFF6EA 100%);
+            padding: 40px 0;
+            margin-bottom: 30px;
+        }
+        .page-header h1 {
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: var(--coffee-dark);
+            margin-bottom: 10px;
+        }
+        .page-header p {
+            color: #6B4F4F;
+            font-size: 1.1rem;
+        }
+        .form-card {
+            background: white;
+            border-radius: 25px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.08);
+            margin-bottom: 30px;
+        }
+        .form-card h3 {
+            color: var(--coffee-dark);
+            font-weight: 700;
+            margin-bottom: 25px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .form-label {
+            font-weight: 600;
+            color: #431407;
+            margin-bottom: 8px;
+        }
+        .form-control, .form-select {
+            border-radius: 15px;
+            border: 2px solid #FFE5D9;
+            padding: 12px 15px;
+            transition: all 0.3s;
+        }
+        .form-control:focus, .form-select:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 0.2rem rgba(255, 179, 71, 0.25);
+        }
+        .btn-primary-custom {
+            background: var(--coffee-dark);
+            color: white;
+            border: none;
+            border-radius: 20px;
+            padding: 12px 30px;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+        .btn-primary-custom:hover {
+            background: var(--coffee-medium);
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(139, 69, 19, 0.3);
+        }
+        .btn-secondary-custom {
+            background: #E0E0E0;
+            color: #431407;
+            border: none;
+            border-radius: 20px;
+            padding: 12px 30px;
+            font-weight: 600;
+        }
+        .btn-danger-custom {
+            background: #DC3545;
+            color: white;
+            border: none;
+            border-radius: 20px;
+            padding: 8px 20px;
+            font-weight: 600;
+        }
+        .btn-edit-custom {
+            background: #0D6EFD;
+            color: white;
+            border: none;
+            border-radius: 15px;
+            padding: 8px 20px;
+            font-weight: 600;
+        }
+        .table-card {
+            background: white;
+            border-radius: 25px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.08);
+        }
+        .table-card h3 {
+            color: var(--coffee-dark);
+            font-weight: 700;
+            margin-bottom: 25px;
+        }
+        .table {
+            margin-bottom: 0;
+        }
+        .table thead {
+            background: #FFE5D9;
+            color: var(--coffee-dark);
+        }
+        .table thead th {
+            border: none;
+            padding: 15px;
+            font-weight: 600;
+        }
+        .table tbody tr {
+            transition: all 0.2s;
+        }
+        .table tbody tr:hover {
+            background: #FFF9F3;
+        }
+        .table tbody td {
+            padding: 15px;
+            vertical-align: middle;
+        }
+        .badge-status {
+            padding: 8px 15px;
+            border-radius: 20px;
+            font-weight: 600;
+            font-size: 0.85rem;
+        }
+        .badge-available {
+            background: #DCFCE7;
+            color: #166534;
+        }
+        .badge-out_of_stock {
+            background: #FEE2E2;
+            color: #B91C1C;
+        }
+        .badge-discontinued {
+            background: #F3F4F6;
+            color: #6B7280;
+        }
+        .info-card {
+            background: linear-gradient(135deg, #FFE5D9 0%, #FFF1E6 100%);
+            border-radius: 20px;
+            padding: 25px;
+            margin-bottom: 20px;
+        }
+        .info-card h5 {
+            color: var(--coffee-dark);
+            font-weight: 700;
+            margin-bottom: 15px;
+        }
+        .info-card ul {
+            list-style: none;
+            padding: 0;
+        }
+        .info-card ul li {
+            padding: 8px 0;
+            color: #6B4F4F;
+            display: flex;
+            align-items: start;
+            gap: 10px;
+        }
+        .info-card ul li i {
+            color: var(--accent);
+            margin-top: 3px;
+        }
+        .alert {
+            border-radius: 15px;
+            border: none;
+            padding: 15px 20px;
+            margin-bottom: 20px;
+        }
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #6B4F4F;
+        }
+        .empty-state i {
+            font-size: 4rem;
+            color: #D1D5DB;
+            margin-bottom: 20px;
+        }
+    </style>
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar navbar-expand-lg navbar-custom">
+        <div class="container">
+            <a class="navbar-brand d-flex align-items-center gap-2" href="/">
+                <i class="bi bi-cup-hot"></i> Brew & Bite
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <div class="navbar-nav mx-auto">
+                    <a class="nav-link nav-link-custom" href="/">Trang chủ</a>
+                    <a class="nav-link nav-link-custom" href="/products">Thực đơn</a>
+                    <a class="nav-link nav-link-custom active" href="/products/manage">Quản lý Sản phẩm</a>
+                    <a class="nav-link nav-link-custom" href="/branches">Chi nhánh</a>
+                    <a class="nav-link nav-link-custom" href="/about">Về chúng tôi</a>
+                </div>
+                <div class="d-flex align-items-center gap-2">
+                    <div class="auth-actions"></div>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Page Header -->
+    <div class="page-header">
+        <div class="container">
+            <h1><i class="bi bi-box-seam"></i> Quản lý Sản phẩm</h1>
+            <p>Thêm, sửa, xóa sản phẩm trong hệ thống</p>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="container">
+        <!-- Alert Container -->
+        <div id="alertContainer"></div>
+
+        <div class="row">
+            <!-- Form Section -->
+            <div class="col-lg-8">
+                <div class="form-card">
+                    <h3 id="formTitle">
+                        <i class="bi bi-plus-circle"></i> Thêm Sản phẩm Mới
+                    </h3>
+                    <form id="productForm">
+                        <input type="hidden" id="productId" name="product_id">
+                        
+                        <div class="mb-4">
+                            <label for="productName" class="form-label">
+                                Tên sản phẩm <span class="text-danger">*</span>
+                            </label>
+                            <input type="text" class="form-control" id="productName" name="name" 
+                                   placeholder="Nhập tên sản phẩm" required maxlength="150">
+                            <div class="invalid-feedback"></div>
+                        </div>
+
+                        <div class="mb-4">
+                            <label for="productDescription" class="form-label">Mô tả</label>
+                            <textarea class="form-control" id="productDescription" name="description" 
+                                      rows="4" placeholder="Nhập mô tả sản phẩm"></textarea>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-4">
+                                <label for="basePrice" class="form-label">
+                                    Giá cơ bản (VNĐ) <span class="text-danger">*</span>
+                                </label>
+                                <input type="number" class="form-control" id="basePrice" name="base_price" 
+                                       step="1000" min="0" placeholder="0" required>
+                                <div class="invalid-feedback"></div>
+                            </div>
+
+                            <div class="col-md-6 mb-4">
+                                <label for="productStatus" class="form-label">
+                                    Trạng thái <span class="text-danger">*</span>
+                                </label>
+                                <select class="form-select" id="productStatus" name="status" required>
+                                    <option value="available">Có sẵn</option>
+                                    <option value="out_of_stock">Hết hàng</option>
+                                    <option value="discontinued">Ngừng kinh doanh</option>
+                                </select>
+                                <div class="invalid-feedback"></div>
+                            </div>
+                        </div>
+
+                        <div class="d-flex gap-3 justify-content-end">
+                            <button type="button" class="btn btn-secondary-custom" id="btnCancel" style="display: none;">
+                                <i class="bi bi-x-circle"></i> Hủy
+                            </button>
+                            <button type="submit" class="btn btn-primary-custom" id="btnSubmit">
+                                <i class="bi bi-check-circle"></i> Lưu
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Info Section -->
+            <div class="col-lg-4">
+                <div class="info-card">
+                    <h5><i class="bi bi-info-circle"></i> Hướng dẫn</h5>
+                    <ul>
+                        <li>
+                            <i class="bi bi-check-circle"></i>
+                            <div>
+                                <strong>Thêm sản phẩm:</strong> Điền đầy đủ thông tin và nhấn "Lưu"
+                            </div>
+                        </li>
+                        <li>
+                            <i class="bi bi-pencil"></i>
+                            <div>
+                                <strong>Sửa sản phẩm:</strong> Chọn nút "Sửa" trong danh sách để chỉnh sửa
+                            </div>
+                        </li>
+                        <li>
+                            <i class="bi bi-trash"></i>
+                            <div>
+                                <strong>Xóa sản phẩm:</strong> Sử dụng nút "Xóa" trong danh sách
+                            </div>
+                        </li>
+                        <li>
+                            <i class="bi bi-shield-check"></i>
+                            <div>
+                                <strong>Validation:</strong> Tất cả dữ liệu được kiểm tra và gọi stored procedure
+                            </div>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- Products Table -->
+        <div class="table-card">
+            <h3><i class="bi bi-list-ul"></i> Danh sách Sản phẩm</h3>
+            <div class="table-responsive">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Tên sản phẩm</th>
+                            <th>Mô tả</th>
+                            <th>Giá (VNĐ)</th>
+                            <th>Trạng thái</th>
+                            <th>Thao tác</th>
+                        </tr>
+                    </thead>
+                    <tbody id="productsTableBody">
+                        <tr>
+                            <td colspan="6" class="text-center">
+                                <div class="spinner-border text-primary" role="status">
+                                    <span class="visually-hidden">Đang tải...</span>
+                                </div>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script src="/js/session.js"></script>
+    <script src="/js/auth-ui.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="/js/app.js"></script>
+    <script src="/js/product-management.js"></script>
+</body>
+</html>
+

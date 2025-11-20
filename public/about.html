@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Về Brew & Bite</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+    <style>
+        :root {
+            --coffee-dark: #8B4513;
+            --coffee-medium: #B87333;
+            --coffee-light: #FDEBD3;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #FFF9F3;
+            color: #4A2C1B;
+            margin: 0;
+        }
+        .navbar-custom {
+            background: white !important;
+            padding: 15px 0;
+            box-shadow: 0 3px 15px rgba(0,0,0,0.08);
+        }
+        .nav-link-custom {
+            color: var(--coffee-dark) !important;
+            border-radius: 20px;
+            padding: 8px 18px !important;
+            font-weight: 500;
+        }
+        .nav-link-custom.active {
+            background: #FFB347;
+            color: white !important;
+        }
+        .login-btn {
+            background: var(--coffee-dark);
+            color: white !important;
+            border-radius: 25px;
+            border: none;
+            padding: 10px 20px;
+            font-weight: 600;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+        }
+        .about-hero {
+            padding: 70px 0 40px;
+        }
+        .hero-card {
+            background: linear-gradient(180deg, #FFEDE5 0%, #FFF8EF 100%);
+            border-radius: 30px;
+            padding: 40px 20px;
+            text-align: center;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.08);
+        }
+        .chef-emoji {
+            font-size: 5rem;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 140px;
+            height: 140px;
+            border-radius: 50%;
+            background: white;
+            box-shadow: inset 0 0 20px rgba(0,0,0,0.05);
+            margin-bottom: 25px;
+        }
+        .coffee-mug {
+            font-size: 3rem;
+            color: #C08457;
+        }
+        .about-content h1 {
+            font-size: 2.5rem;
+            font-weight: 700;
+            margin-bottom: 20px;
+        }
+        .about-content p {
+            color: #6B4F4F;
+            line-height: 1.7;
+        }
+        .benefit-list {
+            list-style: none;
+            padding: 0;
+            margin-top: 20px;
+        }
+        .benefit-list li {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 12px;
+            font-weight: 600;
+        }
+        .benefit-list i {
+            color: #16A34A;
+            font-size: 1.2rem;
+        }
+        .promise-section {
+            background: white;
+            border-radius: 25px;
+            padding: 25px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.05);
+            margin: 40px 0;
+        }
+        .promise-pill {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 12px 20px;
+            border-radius: 18px;
+            background: #FFF2E0;
+            font-weight: 600;
+            color: var(--coffee-dark);
+        }
+        .promise-pill i {
+            color: #EA580C;
+        }
+        .footer {
+            background: linear-gradient(180deg, #7C3E12 0%, #4E2406 100%);
+            color: white;
+            padding: 50px 0;
+            margin-top: 60px;
+        }
+        .footer a {
+            color: #FBD38D;
+            text-decoration: none;
+        }
+        .footer a:hover {
+            text-decoration: underline;
+        }
+        .social-buttons button {
+            border: none;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            background: rgba(255,255,255,0.1);
+            color: white;
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg navbar-custom">
+        <div class="container">
+            <a class="navbar-brand d-flex align-items-center gap-2" href="/">
+                <i class="bi bi-cup-hot"></i> Brew & Bite
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <div class="navbar-nav mx-auto">
+                    <a class="nav-link nav-link-custom" href="/">Trang chủ</a>
+                    <a class="nav-link nav-link-custom" href="/products">Thực đơn</a>
+                    <a class="nav-link nav-link-custom" href="/branches">Chi nhánh</a>
+                    <a class="nav-link nav-link-custom" href="/deals">Ưu đãi</a>
+                    <a class="nav-link nav-link-custom" href="/cart">Giỏ hàng</a>
+                    <a class="nav-link nav-link-custom active" href="/about">Về chúng tôi</a>
+                </div>
+                <div class="auth-actions"></div>
+            </div>
+        </div>
+    </nav>
+
+    <section class="about-hero">
+        <div class="container">
+            <div class="row g-4 align-items-center">
+                <div class="col-lg-5">
+                    <div class="hero-card">
+                        <div class="chef-emoji">👨‍🍳</div>
+                        <h4 class="fw-bold mb-2">Đầu bếp Brew & Bite</h4>
+                        <p class="text-muted mb-4">20+ năm kinh nghiệm pha chế và sáng tạo món ngon.</p>
+                        <div class="coffee-mug">☕</div>
+                    </div>
+                </div>
+                <div class="col-lg-7">
+                    <div class="about-content">
+                        <h1><span class="me-2">❤️</span>Về Brew & Bite</h1>
+                        <p>
+                            Brew & Bite là một thương hiệu dành cho những người yêu cà phê và đồ ăn ngon. 
+                            Chúng tôi kết hợp giữa hương vị truyền thống và phong cách hiện đại để mang đến trải nghiệm tuyệt vời nhất.
+                        </p>
+                        <p>
+                            Với hơn 20 chi nhánh trên toàn quốc cùng đội ngũ giao hàng chuyên nghiệp, 
+                            chúng tôi sẵn sàng phục vụ bạn mọi lúc, mọi nơi!
+                        </p>
+                        <ul class="benefit-list">
+                            <li><i class="bi bi-check2-circle"></i> Sản phẩm chất lượng cao</li>
+                            <li><i class="bi bi-check2-circle"></i> Giá cả phải chăng</li>
+                            <li><i class="bi bi-check2-circle"></i> Giao hàng nhanh chóng</li>
+                            <li><i class="bi bi-check2-circle"></i> Tư vấn khách 24/7</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <div class="promise-section row g-3">
+                <div class="col-md-3"><div class="promise-pill"><i class="bi bi-shield-check"></i>Chất lượng đảm bảo</div></div>
+                <div class="col-md-3"><div class="promise-pill"><i class="bi bi-truck"></i>Giao hàng toàn quốc</div></div>
+                <div class="col-md-3"><div class="promise-pill"><i class="bi bi-cash-stack"></i>Ưu đãi hấp dẫn</div></div>
+                <div class="col-md-3"><div class="promise-pill"><i class="bi bi-emoji-smile"></i>Hỗ trợ tận tâm</div></div>
+            </div>
+        </div>
+    </section>
+
+    <footer class="footer">
+        <div class="container">
+            <div class="row g-4">
+                <div class="col-md-3">
+                    <h5>Brew & Bite</h5>
+                    <p class="text-white-50">Nơi hương vị cà phê hòa quyện cùng những món ngon tuyệt vời.</p>
+                    <div class="social-buttons d-flex gap-2">
+                        <button><i class="bi bi-facebook"></i></button>
+                        <button><i class="bi bi-instagram"></i></button>
+                        <button><i class="bi bi-youtube"></i></button>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <h6>Liên kết nhanh</h6>
+                    <ul class="list-unstyled">
+                        <li><a href="/">Trang chủ</a></li>
+                        <li><a href="/products">Thực đơn</a></li>
+                        <li><a href="/products/manage">Chi nhánh</a></li>
+                        <li><a href="/about">Về chúng tôi</a></li>
+                    </ul>
+                </div>
+                <div class="col-md-3">
+                    <h6>Hỗ trợ</h6>
+                    <ul class="list-unstyled">
+                        <li><a href="#">Hướng dẫn đặt hàng</a></li>
+                        <li><a href="#">Chính sách giao hàng</a></li>
+                        <li><a href="#">Chính sách bảo mật</a></li>
+                        <li><a href="#">Câu hỏi thường gặp</a></li>
+                    </ul>
+                </div>
+                <div class="col-md-3">
+                    <h6>Liên hệ</h6>
+                    <p class="mb-1"><i class="bi bi-envelope"></i> contact@brewandbite.vn</p>
+                    <p class="mb-1"><i class="bi bi-telephone"></i> 1900 1234</p>
+                    <p class="mb-1"><i class="bi bi-geo-alt"></i> TP. Hồ Chí Minh</p>
+                    <p class="mb-0"><i class="bi bi-clock"></i> 7:00 - 22:00 (hàng ngày)</p>
+                </div>
+            </div>
+            <div class="text-center text-white-50 mt-4">
+                © 2025 Brew & Bite. All rights reserved. Made with <span class="text-danger">♥</span>
+            </div>
+        </div>
+    </footer>
+
+    <script src="/js/auth-ui.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
+

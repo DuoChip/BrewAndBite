@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Báo cáo Doanh thu - Brew & Bite</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+</head>
+<body class="p-4">
+    <div class="container">
+        <h1 class="mb-4">
+            <i class="bi bi-graph-up"></i> Báo cáo Doanh thu Sản phẩm
+        </h1>
+
+        <!-- Bộ lọc -->
+        <div class="card mb-3">
+            <div class="card-body">
+                <div class="row g-3">
+                    <div class="col-md-3">
+                        <label class="form-label">Chi nhánh</label>
+                        <select id="reportBranch" class="form-select">
+                            <option value="">Tất cả chi nhánh</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Từ ngày</label>
+                        <input type="date" id="startDate" class="form-control">
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Đến ngày</label>
+                        <input type="date" id="endDate" class="form-control">
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label">Doanh thu tối thiểu (VNĐ)</label>
+                        <input type="number" id="minTotalSales" class="form-control" placeholder="0" step="0.01">
+                    </div>
+                    <div class="col-md-1">
+                        <label class="form-label">&nbsp;</label>
+                        <button class="btn btn-primary w-100" onclick="loadSalesReport()">
+                            <i class="bi bi-search"></i> Tìm
+                        </button>
+                    </div>
+                </div>
+                <div class="row mt-2">
+                    <div class="col-12">
+                        <button class="btn btn-secondary btn-sm" onclick="resetReportFilters()">
+                            <i class="bi bi-arrow-counterclockwise"></i> Đặt lại
+                        </button>
+                        <a href="/" class="btn btn-info btn-sm ms-2">
+                            <i class="bi bi-arrow-left"></i> Quay lại
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Thống kê tổng quan -->
+        <div class="row mb-4" id="summaryCards">
+            <div class="col-md-3">
+                <div class="card text-white bg-primary">
+                    <div class="card-body">
+                        <h6 class="card-title">Tổng Doanh thu</h6>
+                        <h3 id="totalRevenue">0 VNĐ</h3>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card text-white bg-success">
+                    <div class="card-body">
+                        <h6 class="card-title">Tổng Số đơn</h6>
+                        <h3 id="totalOrders">0</h3>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card text-white bg-info">
+                    <div class="card-body">
+                        <h6 class="card-title">Số Sản phẩm</h6>
+                        <h3 id="totalProducts">0</h3>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card text-white bg-warning">
+                    <div class="card-body">
+                        <h6 class="card-title">Số Lượng bán</h6>
+                        <h3 id="totalQuantity">0</h3>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Bảng báo cáo -->
+        <div class="card">
+            <div class="card-header bg-secondary text-white">
+                <h5 class="mb-0">
+                    <i class="bi bi-table"></i> Chi tiết Doanh thu theo Sản phẩm và Chi nhánh
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Chi nhánh</th>
+                                <th>Sản phẩm</th>
+                                <th>Số đơn</th>
+                                <th>Số lượng bán</th>
+                                <th>Doanh thu</th>
+                                <th>Giá TB</th>
+                                <th>Giá Min</th>
+                                <th>Giá Max</th>
+                            </tr>
+                        </thead>
+                        <tbody id="salesTableBody">
+                            <tr>
+                                <td colspan="8" class="text-center">
+                                    <div class="spinner-border text-primary" role="status">
+                                        <span class="visually-hidden">Đang tải...</span>
+                                    </div>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Phần minh họa hàm tính điểm tích lũy -->
+        <div class="card mt-4">
+            <div class="card-header bg-info text-white">
+                <h5 class="mb-0">
+                    <i class="bi bi-star"></i> Tính điểm tích lũy Khách hàng (Hàm fn_CalculateLoyaltyPoints)
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <label class="form-label">ID Khách hàng</label>
+                        <input type="number" id="customerId" class="form-control" placeholder="Nhập ID khách hàng" min="1">
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Từ ngày</label>
+                        <input type="date" id="loyaltyStartDate" class="form-control">
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Đến ngày</label>
+                        <input type="date" id="loyaltyEndDate" class="form-control">
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label">&nbsp;</label>
+                        <button class="btn btn-info w-100" onclick="calculateLoyaltyPoints()">
+                            <i class="bi bi-calculator"></i> Tính
+                        </button>
+                    </div>
+                </div>
+                <div class="mt-3" id="loyaltyResult"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Thiết lập ngày mặc định
+        function setDefaultDates() {
+            const endDate = new Date();
+            const startDate = new Date();
+            startDate.setDate(startDate.getDate() - 30);
+            
+            document.getElementById('endDate').value = endDate.toISOString().split('T')[0];
+            document.getElementById('startDate').value = startDate.toISOString().split('T')[0];
+        }
+
+        // Tải danh sách chi nhánh
+        async function loadBranches() {
+            try {
+                const res = await fetch('/api/branches');
+                const data = await res.json();
+                const select = document.getElementById('reportBranch');
+                data.data.forEach(branch => {
+                    const option = document.createElement('option');
+                    option.value = branch.branch_id;
+                    option.textContent = branch.name;
+                    select.appendChild(option);
+                });
+            } catch (err) {
+                console.error('Lỗi khi tải chi nhánh:', err);
+            }
+        }
+
+        // Tải báo cáo doanh thu
+        async function loadSalesReport() {
+            const params = new URLSearchParams();
+            const branchId = document.getElementById('reportBranch').value;
+            const startDate = document.getElementById('startDate').value;
+            const endDate = document.getElementById('endDate').value;
+            const minTotalSales = document.getElementById('minTotalSales').value;
+
+            if (branchId) params.append('branch_id', branchId);
+            if (startDate) params.append('start_date', startDate);
+            if (endDate) params.append('end_date', endDate);
+            if (minTotalSales) params.append('min_total_sales', minTotalSales);
+
+            try {
+                const res = await fetch(`/api/reports/sales?${params.toString()}`);
+                const data = await res.json();
+                
+                if (!data.success) {
+                    alert('Lỗi: ' + data.message);
+                    return;
+                }
+
+                displaySalesReport(data.data);
+                updateSummary(data.data);
+            } catch (err) {
+                alert('Lỗi khi tải báo cáo: ' + err.message);
+            }
+        }
+
+        // Hiển thị báo cáo
+        function displaySalesReport(sales) {
+            const tbody = document.getElementById('salesTableBody');
+            
+            if (!sales || sales.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="8" class="text-center">Không có dữ liệu</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = sales.map(item => {
+                return `
+                    <tr>
+                        <td><strong>${item.branch_name}</strong></td>
+                        <td>${item.product_name}</td>
+                        <td class="text-center">${item.total_orders}</td>
+                        <td class="text-center">${item.total_quantity_sold}</td>
+                        <td class="text-end"><strong>${formatCurrency(item.total_revenue)}</strong></td>
+                        <td class="text-end">${formatCurrency(item.avg_unit_price)}</td>
+                        <td class="text-end">${formatCurrency(item.min_unit_price)}</td>
+                        <td class="text-end">${formatCurrency(item.max_unit_price)}</td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        // Cập nhật thống kê tổng quan
+        function updateSummary(sales) {
+            if (!sales || sales.length === 0) {
+                document.getElementById('totalRevenue').textContent = '0 VNĐ';
+                document.getElementById('totalOrders').textContent = '0';
+                document.getElementById('totalProducts').textContent = '0';
+                document.getElementById('totalQuantity').textContent = '0';
+                return;
+            }
+
+            const totalRevenue = sales.reduce((sum, item) => sum + (item.total_revenue || 0), 0);
+            const totalOrders = sales.reduce((sum, item) => sum + (item.total_orders || 0), 0);
+            const totalProducts = new Set(sales.map(item => item.product_id)).size;
+            const totalQuantity = sales.reduce((sum, item) => sum + (item.total_quantity_sold || 0), 0);
+
+            document.getElementById('totalRevenue').textContent = formatCurrency(totalRevenue);
+            document.getElementById('totalOrders').textContent = totalOrders.toLocaleString('vi-VN');
+            document.getElementById('totalProducts').textContent = totalProducts.toLocaleString('vi-VN');
+            document.getElementById('totalQuantity').textContent = totalQuantity.toLocaleString('vi-VN');
+        }
+
+        // Đặt lại bộ lọc
+        function resetReportFilters() {
+            document.getElementById('reportBranch').value = '';
+            setDefaultDates();
+            document.getElementById('minTotalSales').value = '';
+            loadSalesReport();
+        }
+
+        // Tính điểm tích lũy
+        async function calculateLoyaltyPoints() {
+            const customerId = document.getElementById('customerId').value;
+            const startDate = document.getElementById('loyaltyStartDate').value;
+            const endDate = document.getElementById('loyaltyEndDate').value;
+
+            if (!customerId) {
+                alert('Vui lòng nhập ID khách hàng');
+                return;
+            }
+
+            const params = new URLSearchParams();
+            params.append('customer_id', customerId);
+            if (startDate) params.append('start_date', startDate);
+            if (endDate) params.append('end_date', endDate);
+
+            try {
+                const res = await fetch(`/api/reports/loyalty-points/${customerId}?${params.toString()}`);
+                const data = await res.json();
+                
+                if (!data.success) {
+                    alert('Lỗi: ' + data.message);
+                    return;
+                }
+
+                const resultDiv = document.getElementById('loyaltyResult');
+                resultDiv.innerHTML = `
+                    <div class="alert alert-success">
+                        <h6><i class="bi bi-star-fill"></i> Kết quả tính điểm tích lũy:</h6>
+                        <p class="mb-1"><strong>ID Khách hàng:</strong> ${data.customer_id}</p>
+                        <p class="mb-1"><strong>Tổng điểm tích lũy:</strong> <span class="badge bg-success fs-6">${data.total_points} điểm</span></p>
+                        ${startDate ? `<p class="mb-0"><strong>Khoảng thời gian:</strong> ${startDate} đến ${endDate || 'hiện tại'}</p>` : ''}
+                    </div>
+                `;
+            } catch (err) {
+                alert('Lỗi khi tính điểm tích lũy: ' + err.message);
+                document.getElementById('loyaltyResult').innerHTML = '';
+            }
+        }
+
+        // Format tiền
+        function formatCurrency(amount) {
+            return new Intl.NumberFormat('vi-VN', {
+                style: 'currency',
+                currency: 'VND'
+            }).format(amount);
+        }
+
+        // Khởi tạo
+        window.onload = function() {
+            setDefaultDates();
+            loadBranches();
+            loadSalesReport();
+        };
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
+
