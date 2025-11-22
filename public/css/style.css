@@ -29,6 +29,67 @@ main {
     font-size: 1.5rem;
 }
 
+/* ================= NAVBAR CHUẨN (Dùng chung) ================= */
+.navbar-custom {
+    background: white !important;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    padding: 10px 0;
+}
+
+/* Logo & Tagline */
+.navbar-brand-custom {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    text-decoration: none;
+    color: #8B4513 !important;
+    font-weight: bold;
+    font-size: 1.5rem;
+    line-height: 1.2;
+    flex-shrink: 0;
+}
+
+.navbar-brand-custom i {
+    font-size: 2rem;
+    color: #8B4513;
+}
+
+.navbar-brand-custom .tagline {
+    font-size: 0.85rem;
+    color: #999;
+    font-weight: normal;
+    display: block;
+    white-space: nowrap;
+}
+
+/* Menu Links */
+.nav-link-custom {
+    color: #8B4513 !important;
+    font-weight: 500;
+    padding: 10px 20px !important;
+    border-radius: 25px;
+    transition: all 0.3s;
+    margin: 0 5px;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px; /* Khoảng cách giữa icon và chữ */
+}
+
+.nav-link-custom:hover {
+    background: rgba(139, 69, 19, 0.1);
+    transform: translateY(-2px);
+}
+
+.nav-link-custom.active {
+    background: linear-gradient(135deg, #FF8C42 0%, #FF6B35 100%) !important;
+    color: white !important;
+    box-shadow: 0 4px 10px rgba(255, 107, 53, 0.3);
+}
+
+.nav-link-custom.active i {
+    color: white;
+}
+
 /* Cards */
 .card {
     border: none;

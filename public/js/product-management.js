@@ -127,7 +127,7 @@ function displayProducts(products) {
                     <button class="btn btn-edit-custom me-2" onclick="editProduct(${product.product_id})" title="Sửa">
                         <i class="bi bi-pencil"></i> Sửa
                     </button>
-                    <button class="btn btn-danger-custom" onclick="deleteProduct(${product.product_id}, '${productName}')" title="Xóa">
+                    <button class="btn btn-delete-custom" onclick="deleteProduct(${product.product_id}, '${productName}')" title="Xóa">
                         <i class="bi bi-trash"></i> Xóa
                     </button>
                 </td>

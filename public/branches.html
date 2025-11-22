@@ -17,8 +17,42 @@
         .navbar-custom {
             background: white !important;
             padding: 15px 0;
-            box-shadow: 0 3px 15px rgba(0,0,0,0.08);
+            box-shadow: 0 3px 20px rgba(0,0,0,0.08);
         }
+        .navbar-brand-custom {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            text-decoration: none !important; /* QUAN TRỌNG: Bỏ gạch chân */
+            color: #8B4513 !important;       /* QUAN TRỌNG: Màu nâu */
+            font-weight: 700;
+            font-size: 1.5rem;
+            line-height: 1.2;
+        }
+
+        .navbar-brand-custom i {
+            font-size: 2rem;
+            color: #8B4513;
+        }
+
+        .navbar-brand-custom .tagline {
+            font-size: 0.85rem;
+            color: #999;
+            font-weight: normal;
+            display: block;
+            margin-top: -5px;
+        }
+
+        .navbar-brand-custom:hover {
+            color: #6C3A1F !important; /* Hiệu ứng khi di chuột */
+        }
+
+        .navbar-brand-custom img {
+            height: 55px; /* <--- Giảm số này xuống (ví dụ: 40px hoặc 45px) */
+            width: auto;  /* Giữ nguyên dòng này để tỷ lệ ảnh không bị méo */
+            transition: transform 0.3s ease;
+        }
+        
         .nav-link-custom {
             color: #6B4F4F !important;
             border-radius: 20px;
@@ -111,24 +145,48 @@
     </style>
 </head>
 <body>
-    <nav class="navbar navbar-expand-lg navbar-custom">
+    <nav class="navbar navbar-expand-lg navbar-custom sticky-top">
         <div class="container">
-            <a class="navbar-brand d-flex align-items-center gap-2" href="/">
-                <i class="bi bi-cup-hot"></i> Brew & Bite
+            <a class="navbar-brand-custom" href="/">
+                <img src="/assets/logo1.png" alt="Brew & Bite Logo">
+                <div class="brand-text"> <div>Brew & Bite</div>
+                    <div class="tagline">Cà phê & Đồ ngon mỗi ngày</div>
+                </div>
             </a>
+
             <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
                 <span class="navbar-toggler-icon"></span>
             </button>
+
             <div class="collapse navbar-collapse" id="navbarNav">
                 <div class="navbar-nav mx-auto">
-                    <a class="nav-link nav-link-custom" href="/">Trang chủ</a>
-                    <a class="nav-link nav-link-custom" href="/products">Thực đơn</a>
-                    <a class="nav-link nav-link-custom active" href="/branches">Chi nhánh</a>
-                    <a class="nav-link nav-link-custom" href="/deals">Ưu đãi</a>
-                    <a class="nav-link nav-link-custom" href="/cart">Giỏ hàng</a>
-                    <a class="nav-link nav-link-custom" href="/about">Về chúng tôi</a>
+                    <a class="nav-link nav-link-custom" href="/">
+                        <i class="bi bi-house-door"></i> Trang chủ
+                    </a>
+                    
+                    <a class="nav-link nav-link-custom" href="/products">
+                        <i class="bi bi-book"></i> Thực đơn
+                    </a>
+                    
+                    <a class="nav-link nav-link-custom active" href="/branches">
+                        <i class="bi bi-building"></i> Chi nhánh
+                    </a>
+                    
+                    <a class="nav-link nav-link-custom" href="/deals">
+                        <i class="bi bi-gift"></i> Ưu đãi
+                    </a>
+                    
+                    <a class="nav-link nav-link-custom" href="/cart">
+                        <i class="bi bi-cart3"></i> Giỏ hàng
+                    </a>
+                    
+                    <a class="nav-link nav-link-custom" href="/about">
+                        <i class="bi bi-info-circle"></i> Về chúng tôi
+                    </a>
                 </div>
-                <div class="auth-actions"></div>
+                
+                <div class="auth-actions">
+                    </div>
             </div>
         </div>
     </nav>

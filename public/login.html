@@ -117,8 +117,6 @@
     </nav>
 
     <section class="login-layout">
-
-
         <div class="form-card">
             <div class="tab-buttons d-flex mb-3">
                 <button class="active" id="loginTab" onclick="switchTab('login')">Đăng nhập</button>
@@ -126,6 +124,7 @@
             </div>
 
             <div id="loginAlert" class="alert d-none" role="alert"></div>
+            
             <form id="loginForm">
                 <div class="mb-3">
                     <label class="form-label">Email</label>
@@ -172,6 +171,34 @@
         </div>
     </section>
 
+    <div class="modal fade" id="roleModal" data-bs-backdrop="static" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow" style="border-radius: 20px;">
+                <div class="modal-body p-4 text-center">
+                    <div style="font-size: 3rem; margin-bottom: 1rem;">☕</div>
+                    <h4 class="mb-3 fw-bold" style="color: #6C3A1F;">Chọn vai trò đăng nhập</h4>
+                    <p class="text-muted mb-4">Xin chào quản lý! Bạn muốn truy cập vào hệ thống với tư cách nào?</p>
+                    
+                    <div class="d-grid gap-3">
+                        <button class="btn btn-outline-dark p-3 rounded-4 d-flex align-items-center justify-content-center gap-2" 
+                                onclick="selectRole('customer')" style="border: 2px solid #eee;">
+                            <i class="bi bi-bag-heart fs-5"></i> 
+                            <span class="fw-bold">Khách hàng (Mua sắm)</span>
+                        </button>
+                        
+                        <button class="btn btn-primary p-3 rounded-4 d-flex align-items-center justify-content-center gap-2" 
+                                onclick="selectRole('manager')" 
+                                style="background: #6C3A1F; border: none;">
+                            <i class="bi bi-speedometer2 fs-5"></i> 
+                            <span class="fw-bold">Quản lý (System)</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     <script>
         const loginForm = document.getElementById('loginForm');
         const registerForm = document.getElementById('registerForm');
@@ -207,39 +234,65 @@
             el.textContent = message;
         }
 
+        // --- XỬ LÝ LOGIC ĐĂNG NHẬP ---
         loginForm.addEventListener('submit', async (event) => {
             event.preventDefault();
             setAlert(loginAlert, '');
+            
             const body = {
                 email: document.getElementById('loginEmail').value,
                 password: document.getElementById('loginPassword').value
             };
+            
             const button = loginForm.querySelector('button[type="submit"]');
             button.disabled = true;
             button.textContent = 'Đang xử lý...';
+
             try {
                 const res = await fetch('/api/auth/login', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify(body)
                 });
+                
                 const data = await res.json();
                 if (!data.success) throw new Error(data.message);
+
+                // --- DEBUG: In ra để xem Role thực sự là gì ---
+                console.log('>>> LOGIN SUCCESS');
+                console.log('Role nhận được:', data.user.role);
+
+                // 1. Lưu thông tin user gốc
+                localStorage.removeItem('current_role');
                 localStorage.setItem('brew_user', JSON.stringify(data.user));
-                // Dispatch event để các module khác biết user đã đăng nhập
-                window.dispatchEvent(new CustomEvent('brew:userchange', { 
-                    detail: data.user 
-                }));
-                setAlert(loginAlert, 'Đăng nhập thành công! Bạn sẽ được chuyển hướng...', 'success');
-                setTimeout(() => window.location.href = '/', 1500);
+                
+                // 2. Dispatch event cập nhật UI (Avatar trên navbar)
+                window.dispatchEvent(new CustomEvent('brew:userchange', { detail: data.user }));
+
+                setAlert(loginAlert, 'Đăng nhập thành công!', 'success');
+
+                // 3. LOGIC CHECK ROLE
+                // Nếu là Admin hoặc Manager -> Hiện bảng chọn
+                const privilegedRoles = ['admin', 'manager', 'store_personnel', 'staff', 'shipper', 'support'];
+
+                if (privilegedRoles.includes(data.user.role)) {
+                    console.log('>>> Role này CÓ quyền quản lý -> Hiện Modal');
+                    const roleModal = new bootstrap.Modal(document.getElementById('roleModal'));
+                    roleModal.show();
+                } else {
+                    console.log('>>> Role này là Khách hàng -> Vào trang chủ');
+                    localStorage.setItem('current_role', 'customer');
+                    setTimeout(() => window.location.href = '/', 1000);
+                }
+
             } catch (err) {
                 setAlert(loginAlert, err.message || 'Không thể đăng nhập');
-            } finally {
                 button.disabled = false;
                 button.textContent = 'Đăng nhập';
             }
         });
 
+        // --- XỬ LÝ ĐĂNG KÝ ---
         registerForm.addEventListener('submit', async (event) => {
             event.preventDefault();
             setAlert(registerAlert, '');
@@ -268,8 +321,24 @@
                 button.textContent = 'Đăng ký';
             }
         });
+
+        // --- HÀM XỬ LÝ CHỌN ROLE TỪ MODAL ---
+        window.selectRole = function(role) {
+            // Lưu vai trò hiện tại vào session
+            localStorage.setItem('current_role', role);
+            
+            // Ẩn modal
+            const roleModal = bootstrap.Modal.getInstance(document.getElementById('roleModal'));
+            roleModal.hide();
+
+            // Điều hướng
+            if (role === 'manager') {
+                window.location.href = '/products/manage';
+            } else {
+                window.location.href = '/';
+            }
+        }
     </script>
     <script src="/js/auth-ui.js"></script>
 </body>
 </html>
-
