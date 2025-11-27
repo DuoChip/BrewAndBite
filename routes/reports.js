@@ -1,53 +1,28 @@
-// =============================================
-// File: routes/reports.js
-// Mô tả: API routes cho Reports - gọi stored procedures và functions
-// =============================================
-
 const express = require('express');
 const router = express.Router();
 const { poolPromise, sql } = require('../db');
 
-// =============================================
-// GET: Báo cáo doanh thu (gọi sp_ProductSalesByBranch)
-// =============================================
+// Lưu ý: sp_ProductSalesByBranch chưa có trong file DB, 
 router.get('/sales', async (req, res) => {
     try {
         const { branch_id, start_date, end_date, min_total_sales } = req.query;
-        
         const pool = await poolPromise;
         const request = pool.request();
         
-        if (branch_id) {
-            request.input('branch_id', sql.Int, parseInt(branch_id));
-        }
-        if (start_date) {
-            request.input('start_date', sql.DateTime2, new Date(start_date));
-        }
-        if (end_date) {
-            request.input('end_date', sql.DateTime2, new Date(end_date));
-        }
-        if (min_total_sales) {
-            request.input('min_total_sales', sql.Decimal(12, 2), parseFloat(min_total_sales));
-        }
+        if (branch_id) request.input('branch_id', sql.Int, parseInt(branch_id));
+        if (start_date) request.input('start_date', sql.DateTime2, new Date(start_date));
+        if (end_date) request.input('end_date', sql.DateTime2, new Date(end_date));
+        if (min_total_sales) request.input('min_total_sales', sql.Decimal(12, 2), parseFloat(min_total_sales));
         
         const result = await request.execute('sp_ProductSalesByBranch');
-        
-        res.json({ 
-            success: true, 
-            data: result.recordset 
-        });
+        res.json({ success: true, data: result.recordset });
     } catch (err) {
-        console.error('Lỗi khi lấy báo cáo:', err);
-        res.status(500).json({ 
-            success: false, 
-            message: err.message || 'Lỗi server' 
-        });
+        console.error('Lỗi reports:', err);
+        res.status(500).json({ success: false, message: err.message });
     }
 });
 
-// =============================================
-// GET: Tính điểm tích lũy (gọi fn_CalculateLoyaltyPoints)
-// =============================================
+// GET: Điểm tích lũy (Gọi Function SQL)
 router.get('/loyalty-points/:customerId', async (req, res) => {
     try {
         const customerId = parseInt(req.params.customerId);
@@ -57,19 +32,12 @@ router.get('/loyalty-points/:customerId', async (req, res) => {
         const request = pool.request();
         
         request.input('customer_id', sql.Int, customerId);
-        if (start_date) {
-            request.input('start_date', sql.DateTime2, new Date(start_date));
-        }
-        if (end_date) {
-            request.input('end_date', sql.DateTime2, new Date(end_date));
-        }
+        request.input('start_date', sql.DateTime2, start_date ? new Date(start_date) : null);
+        request.input('end_date', sql.DateTime2, end_date ? new Date(end_date) : null);
         
+        // Gọi Function: dbo.fn_CalculateLoyaltyPoints
         const result = await request.query(`
-            SELECT dbo.fn_CalculateLoyaltyPoints(
-                @customer_id, 
-                @start_date, 
-                @end_date
-            ) AS total_points
+            SELECT dbo.fn_CalculateLoyaltyPoints(@customer_id, @start_date, @end_date) AS total_points
         `);
         
         res.json({ 
@@ -78,26 +46,20 @@ router.get('/loyalty-points/:customerId', async (req, res) => {
             total_points: result.recordset[0].total_points
         });
     } catch (err) {
-        console.error('Lỗi khi tính điểm tích lũy:', err);
-        res.status(500).json({ 
-            success: false, 
-            message: err.message || 'Lỗi server' 
-        });
+        res.status(500).json({ success: false, message: err.message });
     }
 });
 
-// =============================================
-// GET: Tính tổng đơn hàng với giảm giá (gọi fn_CalculateOrderTotalWithDiscount)
-// =============================================
+// GET: Tổng đơn hàng sau giảm giá (Gọi Function SQL)
 router.get('/order-total/:orderId', async (req, res) => {
     try {
         const orderId = parseInt(req.params.orderId);
-        
         const pool = await poolPromise;
         const request = pool.request();
         
         request.input('order_id', sql.Int, orderId);
         
+        // Gọi Function: dbo.fn_CalculateOrderTotalWithDiscount
         const result = await request.query(`
             SELECT dbo.fn_CalculateOrderTotalWithDiscount(@order_id) AS final_total
         `);
@@ -108,13 +70,8 @@ router.get('/order-total/:orderId', async (req, res) => {
             final_total: result.recordset[0].final_total
         });
     } catch (err) {
-        console.error('Lỗi khi tính tổng đơn hàng:', err);
-        res.status(500).json({ 
-            success: false, 
-            message: err.message || 'Lỗi server' 
-        });
+        res.status(500).json({ success: false, message: err.message });
     }
 });
 
 module.exports = router;
-

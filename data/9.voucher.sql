@@ -1,0 +1,135 @@
+﻿USE BrewAndBite;
+GO
+
+-- =============================================
+-- SP_ApplyVoucher - Áp dụng voucher cho đơn hàng
+-- =============================================
+CREATE OR ALTER PROCEDURE dbo.sp_ApplyVoucher
+    @order_id INT,
+    @voucher_code NVARCHAR(50)
+AS
+BEGIN
+    SET NOCOUNT ON;
+    
+    -- 1. Validation cơ bản
+    IF @order_id IS NULL OR @order_id <= 0
+        THROW 52000, N'Voucher error: Order_ID không hợp lệ.', 1;
+    
+    IF @voucher_code IS NULL OR LTRIM(RTRIM(@voucher_code)) = ''
+        THROW 52001, N'Voucher error: Mã voucher không được để trống.', 1;
+    
+    -- 2. Kiểm tra đơn hàng tồn tại
+    IF NOT EXISTS (SELECT 1 FROM dbo.[Order] WHERE Order_ID = @order_id)
+        THROW 52002, N'Voucher error: Đơn hàng không tồn tại.', 1;
+    
+    -- 3. Tìm thông tin voucher
+    DECLARE @voucher_id INT;
+    DECLARE @discount_rate DECIMAL(5,2);
+    DECLARE @validity_start DATE;
+    DECLARE @validity_end DATE;
+    
+    SELECT 
+        @voucher_id = Voucher_ID,
+        @discount_rate = Discount_rate,
+        @validity_start = Validity_start,
+        @validity_end = Validity_end
+    FROM dbo.Voucher
+    WHERE UPPER(LTRIM(RTRIM(Name))) = UPPER(LTRIM(RTRIM(@voucher_code)));
+    
+    IF @voucher_id IS NULL
+        THROW 52003, N'Voucher error: Mã voucher không tồn tại.', 1;
+    
+    -- 4. Kiểm tra hiệu lực ngày
+    IF @validity_start IS NOT NULL AND @validity_end IS NOT NULL
+    BEGIN
+        DECLARE @today DATE = CAST(GETDATE() AS DATE);
+        IF @today < @validity_start
+            THROW 52004, N'Voucher error: Mã voucher chưa có hiệu lực.', 1;
+        IF @today > @validity_end
+            THROW 52005, N'Voucher error: Mã voucher đã hết hạn.', 1;
+    END
+    
+    -- 5. Kiểm tra đơn hàng đã dùng voucher chưa (Bảng [Use])
+    IF EXISTS (SELECT 1 FROM dbo.[Use] WHERE Order_ID = @order_id)
+        THROW 52006, N'Voucher error: Đơn hàng đã có mã giảm giá. Vui lòng xóa mã cũ trước.', 1;
+    
+    -- 6. Tính toán số tiền được giảm (Applied_Amount)
+    DECLARE @total_price DECIMAL(12,2);
+    SELECT @total_price = Total_base_price FROM dbo.[Order] WHERE Order_ID = @order_id;
+
+    DECLARE @applied_amount DECIMAL(10,2) = 0;
+    -- Logic: Giảm theo % (Discount_rate)
+    SET @applied_amount = (@total_price * @discount_rate) / 100.0;
+
+    -- 7. Áp dụng voucher (Insert vào bảng [Use])
+    INSERT INTO dbo.[Use] (Order_ID, Voucher_ID, Applied_Amount)
+    VALUES (@order_id, @voucher_id, @applied_amount);
+    
+    SELECT 
+        @voucher_id AS voucher_id,
+        @voucher_code AS voucher_code,
+        @discount_rate AS discount_rate,
+        @applied_amount AS applied_amount,
+        N'Voucher đã được áp dụng thành công' AS message;
+END;
+GO
+
+-- =============================================
+-- SP_RemoveVoucher - Xóa voucher khỏi đơn hàng
+-- =============================================
+CREATE OR ALTER PROCEDURE dbo.sp_RemoveVoucher
+    @order_id INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    
+    IF @order_id IS NULL OR @order_id <= 0
+        THROW 52010, N'Voucher error: Order_ID không hợp lệ.', 1;
+    
+    -- Kiểm tra trong bảng [Use]
+    IF NOT EXISTS (SELECT 1 FROM dbo.[Use] WHERE Order_ID = @order_id)
+        THROW 52011, N'Voucher error: Đơn hàng này chưa áp dụng voucher nào.', 1;
+    
+    -- Xóa khỏi bảng [Use]
+    DELETE FROM dbo.[Use]
+    WHERE Order_ID = @order_id;
+    
+    SELECT N'Voucher đã được xóa khỏi đơn hàng' AS message;
+END;
+GO
+
+-- =============================================
+-- SP_GetVoucherInfo - Lấy thông tin voucher
+-- =============================================
+CREATE OR ALTER PROCEDURE dbo.sp_GetVoucherInfo
+    @voucher_code NVARCHAR(50)
+AS
+BEGIN
+    SET NOCOUNT ON;
+    
+    IF @voucher_code IS NULL OR LTRIM(RTRIM(@voucher_code)) = ''
+        THROW 52020, N'Voucher error: Mã voucher không được để trống.', 1;
+    
+    SELECT 
+        Voucher_ID,
+        Name AS Voucher_Code,
+        Discount_rate,
+        Condition_text,
+        Validity_start,
+        Validity_end,
+        CASE 
+            WHEN Validity_start IS NOT NULL AND Validity_end IS NOT NULL THEN
+                CASE 
+                    WHEN CAST(GETDATE() AS DATE) < Validity_start THEN N'Chưa có hiệu lực'
+                    WHEN CAST(GETDATE() AS DATE) > Validity_end THEN N'Đã hết hạn'
+                    ELSE N'Còn hiệu lực'
+                END
+            ELSE N'Còn hiệu lực'
+        END AS Status
+    FROM dbo.Voucher
+    WHERE UPPER(LTRIM(RTRIM(Name))) = UPPER(LTRIM(RTRIM(@voucher_code)));
+    
+    IF @@ROWCOUNT = 0
+        THROW 52021, N'Voucher error: Mã voucher không tồn tại.', 1;
+END;
+GO

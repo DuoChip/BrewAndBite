@@ -1,20 +1,13 @@
-// =============================================
-// File: routes/branches.js
-// Mô tả: API routes cho Branches
-// =============================================
-
 const express = require('express');
 const router = express.Router();
 const { poolPromise } = require('../db');
 
-// =============================================
-// GET: Lấy danh sách chi nhánh
-// =============================================
 router.get('/', async (req, res) => {
     try {
         const pool = await poolPromise;
+        // [SỬA] Alias cột để khớp với frontend
         const result = await pool.request()
-            .query('SELECT branch_id, name, status FROM dbo.Branch ORDER BY name');
+            .query('SELECT Branch_ID AS branch_id, Name AS name, Status AS status FROM dbo.Branch ORDER BY Name');
         
         res.json({ 
             success: true, 
@@ -30,4 +23,3 @@ router.get('/', async (req, res) => {
 });
 
 module.exports = router;
-

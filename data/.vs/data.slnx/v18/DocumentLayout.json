@@ -1,0 +1,68 @@
+{
+  "Version": 1,
+  "WorkspaceRootPath": "C:\\Users\\Administrator\\source\\repos\\data\\",
+  "Documents": [
+    {
+      "AbsoluteMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|C:\\Users\\Administrator\\source\\repos\\data\\09_auth.sql||{B5A506EB-11BE-4782-9A18-21265C2CA0B4}",
+      "RelativeMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|solutionrelative:09_auth.sql||{B5A506EB-11BE-4782-9A18-21265C2CA0B4}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|C:\\Users\\Administrator\\source\\repos\\data\\1.createTable.sql||{B5A506EB-11BE-4782-9A18-21265C2CA0B4}",
+      "RelativeMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|solutionrelative:1.createTable.sql||{B5A506EB-11BE-4782-9A18-21265C2CA0B4}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|C:\\Users\\Administrator\\source\\repos\\data\\07_procedures_crud_product.sql||{B5A506EB-11BE-4782-9A18-21265C2CA0B4}",
+      "RelativeMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|solutionrelative:07_procedures_crud_product.sql||{B5A506EB-11BE-4782-9A18-21265C2CA0B4}"
+    }
+  ],
+  "DocumentGroupContainers": [
+    {
+      "Orientation": 0,
+      "VerticalTabListWidth": 256,
+      "DocumentGroups": [
+        {
+          "DockedWidth": 200,
+          "SelectedChildIndex": 0,
+          "Children": [
+            {
+              "$type": "Document",
+              "DocumentIndex": 0,
+              "Title": "09_auth.sql - localhost\\SQLEXPRESS.BrewAndBite (SHEEPIESUSHI\\Administrator (56))",
+              "DocumentMoniker": "C:\\Users\\Administrator\\source\\repos\\data\\09_auth.sql",
+              "RelativeDocumentMoniker": "09_auth.sql",
+              "ToolTip": "C:\\Users\\Administrator\\source\\repos\\data\\09_auth.sql - localhost\\SQLEXPRESS.BrewAndBite (SHEEPIESUSHI\\Administrator (56))",
+              "RelativeToolTip": "09_auth.sql - localhost\\SQLEXPRESS.BrewAndBite (SHEEPIESUSHI\\Administrator (56))",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000826|",
+              "WhenOpened": "2025-11-22T07:37:58.856Z",
+              "EditorCaption": " - localhost\\SQLEXPRESS.BrewAndBite (SHEEPIESUSHI\\Administrator (56))"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 2,
+              "Title": "07_procedures_crud_product.sql - localhost\\SQLEXPRESS.BrewAndBite (SHEEPIESUSHI\\Administrator (57))",
+              "DocumentMoniker": "C:\\Users\\Administrator\\source\\repos\\data\\07_procedures_crud_product.sql",
+              "RelativeDocumentMoniker": "07_procedures_crud_product.sql",
+              "ToolTip": "C:\\Users\\Administrator\\source\\repos\\data\\07_procedures_crud_product.sql - localhost\\SQLEXPRESS.BrewAndBite (SHEEPIESUSHI\\Administrator (57))",
+              "RelativeToolTip": "07_procedures_crud_product.sql - localhost\\SQLEXPRESS.BrewAndBite (SHEEPIESUSHI\\Administrator (57))",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000826|",
+              "WhenOpened": "2025-11-22T07:36:22.425Z",
+              "EditorCaption": " - localhost\\SQLEXPRESS.BrewAndBite (SHEEPIESUSHI\\Administrator (57))"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 1,
+              "Title": "1.createTable.sql - localhost\\SQLEXPRESS.BrewAndBite (SHEEPIESUSHI\\Administrator (59))",
+              "DocumentMoniker": "C:\\Users\\Administrator\\source\\repos\\data\\1.createTable.sql",
+              "RelativeDocumentMoniker": "1.createTable.sql",
+              "ToolTip": "C:\\Users\\Administrator\\source\\repos\\data\\1.createTable.sql - localhost\\SQLEXPRESS.BrewAndBite (SHEEPIESUSHI\\Administrator (59))",
+              "RelativeToolTip": "1.createTable.sql - localhost\\SQLEXPRESS.BrewAndBite (SHEEPIESUSHI\\Administrator (59))",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000826|",
+              "WhenOpened": "2025-11-22T07:33:55.059Z",
+              "EditorCaption": " - localhost\\SQLEXPRESS.BrewAndBite (SHEEPIESUSHI\\Administrator (59))"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

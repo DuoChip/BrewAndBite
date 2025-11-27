@@ -169,6 +169,22 @@
             background: rgba(255,255,255,0.1);
             color: white;
         }
+
+        /* 1. Mở rộng chiều ngang của Header ra 96% màn hình (thay vì giới hạn ở giữa) */
+        .navbar-custom .container {
+            max-width: 96% !important; 
+        }
+
+        /* 2. Đảm bảo Logo và tên thương hiệu luôn nằm trên 1 dòng, không bị rớt chữ */
+        .navbar-brand-custom {
+            white-space: nowrap; 
+            flex-shrink: 0; /* Không cho phép logo bị co lại */
+        }
+
+        /* 3. Đảm bảo các link menu không bị xuống dòng */
+        .nav-link-custom {
+            white-space: nowrap;
+        }
     </style>
 </head>
 <body>
