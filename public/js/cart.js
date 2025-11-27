@@ -6,9 +6,9 @@ let currentVoucher = null;
 // --- CẤU HÌNH ICON (Copy từ products.html sang để đồng bộ) ---
 const categoryKeywords = {
     coffee: ['cafe', 'cà phê', 'coffee', 'americano', 'cappuccino', 'espresso', 'mocha', 'macchiato', 'bạc xỉu', 'phin', 'nâu', 'đen', 'cold brew', 'robusta', 'arabica'],
-    tea: ['trà', 'tea', 'oolong', 'sen', 'lài', 'cam', 'sả', 'hoa cúc', 'đào', 'vải', 'nhãn', 'chanh', 'tắc', 'matcha'],
+    tea: ['tea', 'oolong', 'sen', 'lài', 'cam', 'sả', 'hoa cúc', 'đào', 'vải', 'nhãn', 'chanh', 'tắc', 'matcha'],
     juice: ['đá xay', 'smoothie', 'sinh tố', 'nước ép', 'juice', 'crush', 'ice blended', 'chanh tuyết', 'táo', 'dưa hấu'],
-    milk: ['sữa', 'milk', 'yogurt', 'sữa chua', 'chocolate', 'cacao', 'kem', 'đánh ngọt', 'trân châu', 'khoai môn'],
+    milk: ['trà sữa', 'milk', 'yogurt', 'sữa chua', 'chocolate', 'cacao', 'kem', 'đánh ngọt', 'trân châu', 'khoai môn'],
     dessert: ['bánh', 'cake', 'muffin', 'croissant', 'tiramisu', 'cookie', 'ngọt', 'snack', 'ăn nhẹ', 'mousse', 'toast']
 };
 
@@ -155,16 +155,33 @@ function renderCart(items, summary, voucher = null) {
         cartCount.textContent = '0 món';
         summaryEl.innerHTML = '';
         voucherSection.style.display = 'none';
-        container.innerHTML = `
-            <div class="empty-state">
-                <i class="bi bi-cart-x"></i>
-                <h5>Giỏ hàng trống</h5>
-                <p>Bạn chưa có sản phẩm nào trong giỏ.</p>
-                <button class="primary-btn" onclick="window.location.href='/products'">
-                    Xem thực đơn
-                </button>
+        container.innerHTML = items.map(item => {
+            const itemKey = buildItemKey(item);
+            const iName = item.name || item.Name;
+            const iPrice = item.unit_price || item.Unit_price;
+            const iTotal = item.line_total || item.Line_total;
+            const iQty = item.quantity || item.Quantity;
+
+            return `
+            <div class="cart-item">
+                <div class="info">
+                    <h5>${iName}</h5>
+                    <small class="text-muted">${formatCurrency(iPrice)} / món</small>
+                </div>
+                <div class="d-flex align-items-center gap-2 qty-controls">
+                    <button onclick="changeQuantity('${itemKey}', ${iQty - 1})">-</button>
+                    <strong>${iQty}</strong>
+                    <button onclick="changeQuantity('${itemKey}', ${iQty + 1})">+</button>
+                </div>
+                <div class="text-end">
+                    <div class="fw-bold">${formatCurrency(iTotal)}</div>
+                    <button class="btn btn-link text-danger p-0" onclick="removeItem('${itemKey}')">
+                        Xóa
+                    </button>
+                </div>
             </div>
         `;
+        }).join('');
         return;
     }
 
@@ -200,8 +217,9 @@ function renderCart(items, summary, voucher = null) {
         voucherInfoEl.innerHTML = `
             <div class="voucher-applied">
                 <div>
-                    <strong><i class="bi bi-tag-fill"></i> ${voucher.voucher_code}</strong>
-                    <small class="d-block">Giảm ${voucher.discount_rate}%</small>
+                    <!-- DB lưu mã trong cột Name -->
+                    <strong><i class="bi bi-tag-fill"></i> ${voucher.Name || voucher.voucher_code}</strong>
+                    <small class="d-block">Giảm ${voucher.Discount_rate || voucher.discount_rate}%</small>
                 </div>
                 <button class="remove-btn" onclick="removeVoucher()">
                     <i class="bi bi-x"></i> Xóa
@@ -289,26 +307,40 @@ async function loadSuggestions() {
         
         if (!data.success) throw new Error();
         
-        // Lấy ngẫu nhiên 4 sản phẩm (hoặc lấy 4 cái đầu)
+        // Lấy ngẫu nhiên 4 sản phẩm
         const items = (data.data || []).slice(0, 4);
         const grid = document.getElementById('suggestGrid');
         
         if (grid) {
-            grid.innerHTML = items.map(item => `
+            grid.innerHTML = items.map(item => {
+                // [QUAN TRỌNG - SỬA LẠI ĐOẠN NÀY]
+                // Mapping tên biến cho khớp với Database
+                const pID = item.Product_ID || item.product_id;
+                
+                // Trong DB cột tên là Name hoặc Product_Name
+                const pName = item.Product_Name || item.Name || item.product_name || 'Món ngon'; 
+                
+                // Trong DB cột giá là Base_price
+                const pPrice = item.Base_price || item.base_price || 0;
+
+                // Lấy icon dựa trên tên món
+                const icon = getIcon(pName); 
+
+                return `
                 <div class="col-sm-6 col-lg-3">
                     <div class="suggest-card">
-                        <div class="icon mb-2">${getIcon(item.product_name || item.name)}</div>
+                        <div class="icon mb-2">${icon}</div>
                         
-                        <h6 class="fw-bold mb-1">${item.product_name || item.name}</h6>
-                        <p class="text-muted small mb-3">${formatCurrency(item.base_price)}</p>
+                        <h6 class="fw-bold mb-1">${pName}</h6>
+                        <p class="text-muted small mb-3">${formatCurrency(pPrice)}</p>
                         
                         <button class="btn btn-sm btn-outline-primary rounded-pill px-3" 
-                                onclick="addToCart(${item.product_id})">
+                                onclick="addToCart(${pID})">
                             <i class="bi bi-plus-lg"></i> Thêm
                         </button>
                     </div>
                 </div>
-            `).join('');
+            `}).join('');
         }
     } catch (e) {
         const grid = document.getElementById('suggestGrid');
@@ -336,7 +368,6 @@ async function addToCart(productId) {
         const data = await res.json();
         if (!data.success) throw new Error(data.message);
         await loadCart();
-        alert('Đã thêm vào giỏ hàng!');
     } catch (err) {
         alert(err.message || 'Không thể thêm sản phẩm');
     }
@@ -367,7 +398,6 @@ async function applyVoucher() {
         const data = await res.json();
         if (!data.success) throw new Error(data.message);
         
-        alert('Áp dụng mã giảm giá thành công!');
         await loadCart();
     } catch (err) {
         alert(err.message || 'Không thể áp dụng mã giảm giá');
@@ -389,7 +419,6 @@ async function removeVoucher() {
         const data = await res.json();
         if (!data.success) throw new Error(data.message);
         
-        alert('Đã xóa mã giảm giá');
         await loadCart();
     } catch (err) {
         alert(err.message || 'Không thể xóa mã giảm giá');

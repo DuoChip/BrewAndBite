@@ -27,44 +27,177 @@
     </script>
 
     <style>
+        /* --- CẤU HÌNH CHUNG --- */
         :root { --coffee-dark: #8B4513; }
-        body { font-family: 'Segoe UI', sans-serif; background: #FFF6EA; margin: 0; color: #431407; }
-        
-        /* CSS Header & Nav */
+        body { 
+            font-family: 'Segoe UI', sans-serif; 
+            background: #FFF6EA; 
+            margin: 0; 
+            color: #431407; 
+        }
         a { text-decoration: none; }
-        .navbar-custom { background: white !important; padding: 10px 0; box-shadow: 0 2px 10px rgba(0,0,0,0.1); position: relative; z-index: 1000; }
-        .navbar-brand-custom { display: flex; align-items: center; gap: 10px; text-decoration: none !important; color: #8B4513 !important; font-weight: 700; font-size: 1.5rem; line-height: 1.2; flex-shrink: 0; }
-        .navbar-brand-custom i { font-size: 2rem; color: #8B4513; }
-        .navbar-brand-custom .tagline { font-size: 0.85rem; color: #999; font-weight: normal; display: block; margin-top: -5px; white-space: nowrap; }
-        .nav-link-custom { color: #8B4513 !important; font-weight: 500; padding: 10px 20px !important; border-radius: 25px; transition: all 0.3s; margin: 0 5px; display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; flex-shrink: 0; }
-        .nav-link-custom:hover { background: rgba(139, 69, 19, 0.1); transform: translateY(-2px); }
-        .nav-link-custom.active { background: #dc3545 !important; color: white !important; box-shadow: 0 4px 10px rgba(220, 53, 69, 0.3); }
-        .nav-link-custom.active i { color: white; }
+
+        /* --- HEADER & NAVBAR (Đã chỉnh sửa để dàn đều) --- */
+        .navbar-custom { 
+            background: white !important; 
+            padding: 10px 0; 
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1); 
+            position: relative; 
+            z-index: 1000; 
+        }
+        /* Mở rộng chiều ngang Header */
+        .navbar-custom .container {
+            max-width: 96% !important; 
+        }
         
-        /* Layout Styles */
+        /* Logo & Thương hiệu */
+        .navbar-brand-custom { 
+            display: flex; 
+            align-items: center; 
+            gap: 10px; 
+            text-decoration: none !important; 
+            color: #8B4513 !important; 
+            font-weight: 700; 
+            font-size: 1.5rem; 
+            line-height: 1.2; 
+            flex-shrink: 0; 
+            white-space: nowrap;
+        }
+
+        .navbar-brand-custom:visited {
+            color: #6C3A1F !important;
+            text-decoration: none !important;
+        }
+        .navbar-brand-custom .brand-text div {
+            color: #6C3A1F !important;
+        }
+        .navbar-brand-custom:hover {
+            color: #6C3A1F !important;
+        }
+        .navbar-brand-custom img { 
+            height: 50px; /* Kích thước logo chuẩn */
+            width: auto; 
+            transition: transform 0.3s ease;
+        }
+
+        /* Menu Links */
+        .nav-link-custom { 
+            color: #8B4513 !important; 
+            font-weight: 500; 
+            padding: 10px 20px !important; 
+            border-radius: 25px; 
+            transition: all 0.3s; 
+            margin: 0 5px; 
+            display: inline-flex; 
+            align-items: center; 
+            gap: 8px; 
+            white-space: nowrap; 
+            flex-shrink: 0; 
+        }
+        .nav-link-custom:hover { 
+            background: rgba(139, 69, 19, 0.1); 
+            transform: translateY(-2px); 
+        }
+        .nav-link-custom.active { 
+            background: #dc3545 !important; 
+            color: white !important; 
+            box-shadow: 0 4px 10px rgba(220, 53, 69, 0.3); 
+        }
+        .nav-link-custom.active i { color: white; }
+
+        /* --- LAYOUT TRANG QUẢN LÝ --- */
         .page-header { background: linear-gradient(180deg, #FFF0F0 0%, #FFF6EA 100%); padding: 40px 0; margin-bottom: 30px; border-bottom: 1px dashed #ffcccc; }
         .page-header h1 { font-size: 2.5rem; font-weight: 700; color: #dc3545; margin-bottom: 10px; }
-        .form-card { background: white; border-radius: 25px; padding: 30px; box-shadow: 0 10px 30px rgba(0,0,0,0.08); margin-bottom: 30px; border-top: 5px solid #dc3545; }
-        .form-card h3 { color: #dc3545; font-weight: 700; margin-bottom: 25px; display: flex; align-items: center; gap: 10px; }
-        .form-control, .form-select { border-radius: 15px; border: 2px solid #FFE5D9; padding: 12px 15px; }
-        .form-control:focus { border-color: #dc3545; box-shadow: 0 0 0 0.2rem rgba(220, 53, 69, 0.25); }
         
-        /* Buttons */
+        .form-card { 
+            background: white; 
+            border-radius: 25px; 
+            padding: 30px; 
+            box-shadow: 0 10px 30px rgba(0,0,0,0.08); 
+            margin-bottom: 30px; 
+            border-top: 5px solid #dc3545; 
+        }
+        .form-card h3 { color: #dc3545; font-weight: 700; margin-bottom: 25px; display: flex; align-items: center; gap: 10px; }
+        
+        .form-control { 
+            border-radius: 15px; 
+            border: 2px solid #FFE5D9; 
+            padding: 12px 15px; 
+        }
+        .form-control:focus { 
+            border-color: #dc3545; 
+            box-shadow: 0 0 0 0.2rem rgba(220, 53, 69, 0.25); 
+        }
+
+        /* --- SELECT BOX TÙY CHỈNH (BO TRÒN) --- */
+        .form-select-custom {
+            border: 2px solid #FFE5D9;
+            border-radius: 25px; /* Bo tròn mạnh */
+            padding: 12px 20px;
+            color: #431407;
+            background-color: #fff;
+            transition: all 0.3s;
+            cursor: pointer;
+            
+            /* Xóa mũi tên mặc định của trình duyệt */
+            -webkit-appearance: none;
+            -moz-appearance: none;
+            appearance: none;
+            
+            /* Dùng mũi tên màu nâu tự vẽ */
+            background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%238B4513' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e");
+            background-repeat: no-repeat;
+            background-position: right 1.2rem center;
+            background-size: 16px 12px;
+        }
+        .form-select-custom:focus {
+            border-color: #8B4513 !important;
+            box-shadow: 0 0 0 0.25rem rgba(139, 69, 19, 0.15) !important; 
+            outline: 0 !important;
+        }
+
+        /* --- CHECKBOX & BRANCH CARD --- */
+        .branch-card-custom {
+            background-color: #FFF9F3; 
+            border: 1px dashed #E5B189; 
+            border-radius: 15px;
+        }
+        .form-check-input-custom {
+            border: 2px solid #E5B189;
+            width: 1.2em; 
+            height: 1.2em; 
+            cursor: pointer;
+        }
+        .form-check-input-custom:checked {
+            background-color: #8B4513; 
+            border-color: #8B4513;
+        }
+        .form-check-input-custom:focus {
+            box-shadow: 0 0 0 0.2rem rgba(139, 69, 19, 0.2);
+            border-color: #8B4513;
+        }
+        .form-check-label {
+            cursor: pointer;
+            color: #5B2C25;
+            font-weight: 500;
+        }
+
+        /* --- BUTTONS --- */
         .btn-primary-custom { background: #dc3545; color: white; border: none; border-radius: 20px; padding: 12px 30px; font-weight: 600; transition: all 0.3s; }
         .btn-primary-custom:hover { background: #bb2d3b; transform: translateY(-2px); box-shadow: 0 5px 15px rgba(220, 53, 69, 0.3); }
         .btn-secondary-custom { background: #E0E0E0; color: #431407; border: none; border-radius: 20px; padding: 12px 30px; font-weight: 600; }
         
-        /* Table Buttons Custom */
         .btn-edit-custom { background-color: #0d6efd; color: white; border: 2px solid #0d6efd; font-weight: 600; border-radius: 10px; padding: 6px 12px; transition: all 0.3s ease; }
         .btn-edit-custom:hover { background-color: #ffffff; color: #000000; border-color: #0d6efd; }
         .btn-delete-custom { background-color: #dc3545; color: white; border: 2px solid #dc3545; font-weight: 600; border-radius: 10px; padding: 6px 12px; transition: all 0.3s ease; }
         .btn-delete-custom:hover { background-color: #ffffff; color: #000000; border-color: #dc3545; }
-        
-        /* Table & Badges */
+
+        /* --- TABLE & BADGES --- */
         .table-card { background: white; border-radius: 25px; padding: 30px; box-shadow: 0 10px 30px rgba(0,0,0,0.08); }
         .table thead { background: #FFF0F0; color: #dc3545; }
         .table thead th { border: none; padding: 15px; font-weight: 700; }
         .table tbody td { padding: 15px; vertical-align: middle; }
+        
         .badge-status { padding: 8px 15px; border-radius: 20px; font-weight: 600; font-size: 0.85rem; }
         .badge-available { background: #DCFCE7; color: #166534; }
         .badge-out_of_stock { background: #FEE2E2; color: #B91C1C; }
@@ -80,9 +213,8 @@
     <nav class="navbar navbar-expand-lg navbar-custom sticky-top">
         <div class="container">
             <a class="navbar-brand-custom" href="/">
-                <i class="bi bi-cup-hot"></i>
-                <div>
-                    <div>Brew & Bite</div>
+                <img src="/assets/logo1.png" alt="Brew & Bite Logo">
+                <div class="brand-text"> <div>Brew & Bite</div>
                     <div class="tagline">Cà phê & Đồ ngon mỗi ngày</div>
                 </div>
             </a>
@@ -136,29 +268,33 @@
                             <div class="col-md-6 mb-4">
                                 <label class="form-label fw-bold">Giá cơ bản (VNĐ) <span class="text-danger">*</span></label>
                                 <input type="number" class="form-control" id="basePrice" name="base_price" 
-                                       step="1000" min="0" placeholder="0" required>
+                                    step="1000" min="0" placeholder="0" required>
                             </div>
 
                             <div class="col-md-6 mb-4">
                                 <label class="form-label fw-bold">Trạng thái <span class="text-danger">*</span></label>
-                                <select class="form-select" id="productStatus" name="status" required>
-                                    <option value="available">✅ Đang bán (Available)</option>
-                                    <option value="out_of_stock">⚠️ Hết hàng (Out of stock)</option>
-                                    <option value="discontinued">⛔ Ngừng kinh doanh (Discontinued)</option>
+                                <!-- [ĐÃ SỬA] Thêm class form-select-custom -->
+                                <select class="form-select form-select-custom" id="productStatus" name="status" required>
+                                    <option value="available">Đang bán</option>
+                                    <option value="out_of_stock">Hết hàng</option>
+                                    <option value="discontinued">Ngừng kinh doanh</option>
                                 </select>
                             </div>
                         </div>
 
                         <div class="mb-4">
                             <label class="form-label fw-bold">Phân phối tại Chi nhánh:</label>
-                            <div class="card p-3 bg-light border-0" style="border-radius: 15px;">
+                            
+                            <!-- [ĐÃ SỬA] Đổi bg-light thành branch-card-custom -->
+                            <div class="card p-3 border-0 branch-card-custom">
                                 <div class="form-check mb-2">
-                                    <input class="form-check-input" type="checkbox" id="checkAllBranches" checked>
+                                    <!-- [ĐÃ SỬA] Thêm class form-check-input-custom -->
+                                    <input class="form-check-input form-check-input-custom" type="checkbox" id="checkAllBranches" checked>
                                     <label class="form-check-label fw-bold" for="checkAllBranches">
                                         Tất cả chi nhánh
                                     </label>
                                 </div>
-                                <hr class="my-2">
+                                <hr class="my-2" style="border-color: #E5B189;">
                                 <div id="branchCheckboxes" class="row g-2">
                                     <div class="text-muted small ps-3">Đang tải danh sách chi nhánh...</div>
                                 </div>

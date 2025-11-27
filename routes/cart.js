@@ -11,7 +11,6 @@ const parseItemKey = (key = '') => {
     if ([orderId, productId, branchId].some(num => Number.isNaN(num) || num <= 0)) {
         return null;
     }
-
     return { orderId, productId, branchId };
 };
 
@@ -28,42 +27,51 @@ router.get('/', async (req, res) => {
             .input('customer_id', sql.Int, customerId)
             .execute('sp_Cart_GetItems');
 
+        // SP này đã được viết để trả về alias lowercase (order_id, product_id...) nên không cần sửa map
         const items = result.recordset || [];
         const cartId = items[0]?.order_id || null;
         
-        // Lấy thông tin voucher nếu có
+        // [SỬA] Lấy thông tin voucher từ bảng [Use] thay vì bảng Order
         let voucherInfo = null;
         if (cartId) {
-            const orderResult = await pool.request()
+            const voucherResult = await pool.request()
                 .input('order_id', sql.Int, cartId)
                 .query(`
-                    SELECT o.voucher_id, v.name AS voucher_code, v.discount_rate
-                    FROM dbo.Orders o
-                    LEFT JOIN dbo.Voucher v ON o.voucher_id = v.voucher_id
-                    WHERE o.order_id = @order_id
+                    SELECT v.Voucher_ID, v.Name AS voucher_code, v.Discount_rate, u.Applied_Amount
+                    FROM dbo.[Use] u
+                    JOIN dbo.Voucher v ON u.Voucher_ID = v.Voucher_ID
+                    WHERE u.Order_ID = @order_id
                 `);
             
-            if (orderResult.recordset.length > 0 && orderResult.recordset[0].voucher_id) {
+            if (voucherResult.recordset.length > 0) {
+                const v = voucherResult.recordset[0];
                 voucherInfo = {
-                    voucher_id: orderResult.recordset[0].voucher_id,
-                    voucher_code: orderResult.recordset[0].voucher_code,
-                    discount_rate: Number(orderResult.recordset[0].discount_rate || 0)
+                    voucher_id: v.Voucher_ID,
+                    voucher_code: v.voucher_code, // DB lưu code ở cột Name
+                    discount_rate: Number(v.Discount_rate || 0),
+                    applied_amount: Number(v.Applied_Amount || 0)
                 };
             }
         }
         
-        const summary = items.reduce((acc, item) => {
-            acc.totalItems += item.quantity;
-            acc.subtotal += Number(item.line_total || 0);
-            return acc;
-        }, { totalItems: 0, subtotal: 0 });
-        
-        // Tính giá sau giảm
-        if (voucherInfo && voucherInfo.discount_rate > 0) {
-            summary.discount = summary.subtotal * (voucherInfo.discount_rate / 100);
-            summary.total = summary.subtotal - summary.discount;
+        let summary = { 
+            totalItems: items.reduce((sum, item) => sum + item.quantity, 0),
+            subtotal: items.reduce((sum, item) => sum + Number(item.line_total), 0),
+            discount: 0,
+            total: 0
+        };
+
+        if (cartId) {
+            // Gọi Function vừa tạo để lấy Total chuẩn logic DB
+            const totalRes = await pool.request()
+                .input('order_id', sql.Int, cartId)
+                .query('SELECT dbo.fn_CalculateOrderTotalWithDiscount(@order_id) AS final_total');
+            
+            summary.total = totalRes.recordset[0]?.final_total || summary.subtotal;
+            
+            // Tính ngược lại discount để hiển thị (Subtotal - Total = Discount)
+            summary.discount = summary.subtotal - summary.total;
         } else {
-            summary.discount = 0;
             summary.total = summary.subtotal;
         }
 
@@ -152,4 +160,3 @@ router.delete('/items/:itemKey', async (req, res) => {
 });
 
 module.exports = router;
-

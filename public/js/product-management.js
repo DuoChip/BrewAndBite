@@ -57,7 +57,9 @@ function showAlert(type, msg) {
             container.innerHTML = data.data.map(b => `
                 <div class="col-6">
                     <div class="form-check">
-                        <input class="form-check-input branch-option" type="checkbox" value="${b.branch_id}" id="branch_${b.branch_id}" disabled checked>
+                        <!-- [ĐÃ SỬA] Thêm class form-check-input-custom -->
+                        <input class="form-check-input branch-option form-check-input-custom" 
+                            type="checkbox" value="${b.branch_id}" id="branch_${b.branch_id}" disabled checked>
                         <label class="form-check-label" for="branch_${b.branch_id}">${b.name}</label>
                     </div>
                 </div>
@@ -80,25 +82,46 @@ function showAlert(type, msg) {
 
     function renderTable(products) {
         const tbody = document.getElementById('productsTableBody');
-        if (!products.length) { tbody.innerHTML = `<tr><td colspan="6" class="text-center text-muted py-4">Chưa có sản phẩm nào.</td></tr>`; return; }
+        if (!products.length) { 
+            tbody.innerHTML = `<tr><td colspan="6" class="text-center text-muted py-4">Chưa có sản phẩm nào.</td></tr>`; 
+            return; 
+        }
 
         tbody.innerHTML = products.map(p => {
-            let badgeClass = 'badge-discontinued', statusText = p.status;
-            if(p.status === 'available') { badgeClass = 'badge-available'; statusText = 'Có sẵn'; }
-            else if(p.status === 'out_of_stock') { badgeClass = 'badge-out_of_stock'; statusText = 'Hết hàng'; }
-            else if(p.status === 'discontinued') { badgeClass = 'badge-discontinued'; statusText = 'Ngừng bán'; }
+            // [SỬA] Mapping đúng tên cột từ SQL (Product_Name, Base_price, Status, Product_ID)
+            const pID = p.Product_ID;
             
-            const safeName = (p.name || p.product_name || '').replace(/'/g, "\\'");
+            // Tên cột trong SP là Product_Name (không phải name)
+            const pName = p.Product_Name || p.Name || 'Sản phẩm';
+            
+            const pDesc = p.Description || '';
+            const pPrice = p.Base_price || 0;
+            const pStatus = p.Status;
+
+            let badgeClass = 'badge-discontinued';
+            let statusText = pStatus;
+
+            // Logic hiển thị trạng thái (giữ nguyên hoặc chỉnh lại cho khớp với tiếng Việt trong DB)
+            if(pStatus === 'Đang bán') { 
+                badgeClass = 'badge-available'; 
+            } else if(pStatus === 'Hết hàng') { 
+                badgeClass = 'badge-out_of_stock'; 
+            } else if(pStatus === 'Ngừng kinh doanh') { 
+                badgeClass = 'badge-discontinued'; 
+            }
+            
+            const safeName = (pName || '').replace(/'/g, "\\'");
+            
             return `
                 <tr>
-                    <td><strong>#${p.product_id}</strong></td>
-                    <td><span class="fw-bold" style="color: #8B4513;">${p.name || p.product_name}</span></td>
-                    <td class="text-muted small">${(p.description || '').substring(0, 50)}...</td>
-                    <td class="fw-bold">${formatCurrency(p.base_price)} ₫</td>
-                    <td><span class="badge-status ${badgeClass}">${statusText}</span></td>
+                    <td><strong>#${pID}</strong></td>
+                    <td><span class="fw-bold" style="color: #8B4513;">${pName}</span></td>
+                    <td class="text-muted small">${pDesc.substring(0, 50)}...</td>
+                    <td class="fw-bold">${formatCurrency(pPrice)}</td>
+                    <td><span class="badge-status ${badgeClass}">${pStatus}</span></td>
                     <td>
-                        <button class="btn btn-sm btn-edit-custom me-2" onclick="editProduct(${p.product_id})"><i class="bi bi-pencil-square"></i> Sửa</button>
-                        <button class="btn btn-sm btn-delete-custom" onclick="deleteProduct(${p.product_id}, '${safeName}')"><i class="bi bi-trash"></i> Xóa</button>
+                        <button class="btn btn-sm btn-edit-custom me-2" onclick="editProduct(${pID})"><i class="bi bi-pencil-square"></i> Sửa</button>
+                        <button class="btn btn-sm btn-delete-custom" onclick="deleteProduct(${pID}, '${safeName}')"><i class="bi bi-trash"></i> Xóa</button>
                     </td>
                 </tr>
             `;
@@ -112,32 +135,40 @@ function showAlert(type, msg) {
         if (!userRaw) { window.location.href = '/login'; return; }
         const currentUser = JSON.parse(userRaw);
 
-        // Lấy danh sách chi nhánh
+        // Validation: Kiểm tra chi nhánh
         let selectedBranches = [];
         const isAll = document.getElementById('checkAllBranches').checked;
         if (!isAll) {
-            document.querySelectorAll('.branch-option:checked').forEach(cb => selectedBranches.push(parseInt(cb.value)));
+            document.querySelectorAll('.branch-option:checked').forEach(cb => selectedBranches.push(cb.value));
             if (selectedBranches.length === 0) { showAlert('danger', 'Vui lòng chọn ít nhất 1 chi nhánh!'); return; }
         }
+        const branchListStr = isAll ? 'ALL' : selectedBranches.join(',');
 
         const formData = {
             name: document.getElementById('productName').value.trim(),
             description: document.getElementById('productDescription').value.trim(),
-            base_price: document.getElementById('basePrice').value,
+            base_price: parseFloat(document.getElementById('basePrice').value),
             status: document.getElementById('productStatus').value,
             user_id: currentUser.id,
-            branch_ids: selectedBranches // Mảng ID hoặc rỗng (nếu All)
+            branch_list: branchListStr
         };
 
         const btnSubmit = document.getElementById('btnSubmit');
-        const originalText = btnSubmit.innerHTML;
-        btnSubmit.disabled = true; btnSubmit.innerHTML = 'Đang lưu...';
+        
+        // Lưu lại trạng thái cũ để phòng trường hợp LỖI thì khôi phục lại
+        const textBeforeSubmit = btnSubmit.innerHTML;
+        const classBeforeSubmit = btnSubmit.className;
+
+        // Chuyển sang trạng thái loading
+        btnSubmit.disabled = true; 
+        btnSubmit.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Đang xử lý...';
 
         try {
             let url = '/api/products', method = 'POST';
             if (isEditing) {
                 const id = document.getElementById('productId').value;
-                url = `/api/products/${id}`; method = 'PUT';
+                url = `/api/products/${id}`; 
+                method = 'PUT';
             }
 
             const res = await fetch(url, {
@@ -148,32 +179,59 @@ function showAlert(type, msg) {
             const result = await res.json();
             if (!result.success) throw new Error(result.message);
 
+            // THÀNH CÔNG: Thông báo & Reset form về trạng thái "Thêm mới"
             showAlert('success', result.message);
-            resetForm(); loadProducts();
+            resetForm(); // Hàm này sẽ set nút thành "Lưu sản phẩm"
+            loadProducts();
+            
+            // [QUAN TRỌNG] Mở lại nút (text đã được resetForm xử lý đúng rồi)
+            btnSubmit.disabled = false;
+
         } catch (err) {
+            // THẤT BẠI: Thông báo & Khôi phục nút về trạng thái TRƯỚC KHI BẤM
             showAlert('danger', err.message || 'Có lỗi xảy ra.');
-        } finally {
-            btnSubmit.disabled = false; btnSubmit.innerHTML = originalText;
-        }
+            
+            btnSubmit.disabled = false; 
+            btnSubmit.innerHTML = textBeforeSubmit; // Trả lại chữ "Cập nhật" hoặc "Lưu"
+            btnSubmit.className = classBeforeSubmit;
+        } 
     }
 
     // 4. Các hàm Global
     window.editProduct = async function(id) {
-        const product = allProducts.find(p => p.product_id === id);
+        // Tìm trong mảng allProducts (dùng Product_ID)
+        const product = allProducts.find(p => p.Product_ID === id);
         if (!product) return;
 
-        document.getElementById('productId').value = product.product_id;
-        document.getElementById('productName').value = product.name || product.product_name;
-        document.getElementById('productDescription').value = product.description;
-        document.getElementById('basePrice').value = product.base_price;
-        document.getElementById('productStatus').value = product.status;
+        document.getElementById('productId').value = product.Product_ID;
+        
+        // [SỬA LỖI UNDEFINED Ở ĐÂY]
+        // Ưu tiên lấy cột Product_Name hoặc Name (từ SQL), phòng hờ lấy name thường
+        document.getElementById('productName').value = product.Product_Name || product.Name || product.product_name || product.name || '';
+        
+        document.getElementById('productDescription').value = product.Description || '';
+        document.getElementById('basePrice').value = product.Base_price || 0;
+        
+        // Map status từ Tiếng Việt (DB) sang value của Select Box (Tiếng Anh)
+        let selectVal = 'available';
+        const statusLower = product.Status;
+        
+        if(statusLower === 'hết hàng') {
+            selectVal = 'out_of_stock';
+        } else if(statusLower === 'ngừng kinh doanh') {
+            selectVal = 'discontinued';
+        }
+        // Mặc định là 'available' nếu trạng thái là 'Đang bán' hoặc 'Có sẵn'
+        
+        document.getElementById('productStatus').value = selectVal;
 
-        // Xử lý Checkbox khi Sửa
-        // Gọi API lấy danh sách chi nhánh của sản phẩm này (Tạm thời giả lập All nếu chưa có API)
-        // Trong thực tế bạn cần: const branches = await fetch(`/api/products/${id}/branches`).json();
-        // Ở đây mình reset về "Tất cả" để đơn giản hóa cho BTL
+        // Reset Branch (Giả lập ALL vì logic lấy chi nhánh riêng cho từng sp khá phức tạp cho BTL)
         document.getElementById('checkAllBranches').checked = true;
-        document.querySelectorAll('.branch-option').forEach(cb => { cb.checked = true; cb.disabled = true; });
+        const checkboxes = document.querySelectorAll('.branch-option');
+        checkboxes.forEach(cb => { 
+            cb.checked = true; 
+            cb.disabled = true; 
+        });
 
         isEditing = true;
         document.getElementById('formTitle').innerHTML = `<i class="bi bi-pencil-square"></i> Cập nhật Sản phẩm #${id}`;
@@ -181,6 +239,8 @@ function showAlert(type, msg) {
         btn.innerHTML = `<i class="bi bi-save"></i> Cập nhật`;
         btn.className = 'btn btn-warning text-dark fw-bold';
         document.getElementById('btnCancel').style.display = 'inline-block';
+        
+        // Cuộn lên đầu trang để user thấy form
         window.scrollTo({ top: 0, behavior: 'smooth' });
     };
 
@@ -195,17 +255,32 @@ function showAlert(type, msg) {
     };
 
     window.resetForm = function() {
+        // 1. Xóa dữ liệu trong các ô input
         document.getElementById('productForm').reset();
-        isEditing = false;
         document.getElementById('productId').value = '';
+        
+        // 2. Đặt lại biến trạng thái
+        isEditing = false;
+
+        // 3. Đổi lại Tiêu đề Form về "Thêm mới"
         document.getElementById('formTitle').innerHTML = `<i class="bi bi-plus-circle"></i> Thêm Sản phẩm Mới`;
+
+        // 4. [QUAN TRỌNG] Đổi lại nút Submit về "Lưu sản phẩm" (Màu đỏ)
         const btn = document.getElementById('btnSubmit');
         btn.innerHTML = `<i class="bi bi-check-lg"></i> Lưu sản phẩm`;
-        btn.className = 'btn btn-primary-custom';
+        btn.className = 'btn btn-primary-custom'; // Trả lại class màu đỏ gốc
+
+        // 5. Ẩn nút "Hủy bỏ" đi
         document.getElementById('btnCancel').style.display = 'none';
         
-        // Reset checkbox về "Tất cả"
-        document.getElementById('checkAllBranches').checked = true;
-        document.querySelectorAll('.branch-option').forEach(cb => { cb.checked = true; cb.disabled = true; });
+        // 6. Reset checkbox Chi nhánh về mặc định (Chọn tất cả)
+        const checkAll = document.getElementById('checkAllBranches');
+        if (checkAll) {
+            checkAll.checked = true;
+            document.querySelectorAll('.branch-option').forEach(cb => { 
+                cb.checked = true; 
+                cb.disabled = true; 
+            });
+        }
     };
 })();

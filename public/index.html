@@ -202,6 +202,21 @@
             top: 20px;
             right: 20px;
         }
+        /* 1. Mở rộng chiều ngang của Header ra 96% màn hình (thay vì giới hạn ở giữa) */
+        .navbar-custom .container {
+            max-width: 96% !important; 
+        }
+
+        /* 2. Đảm bảo Logo và tên thương hiệu luôn nằm trên 1 dòng, không bị rớt chữ */
+        .navbar-brand-custom {
+            white-space: nowrap; 
+            flex-shrink: 0; /* Không cho phép logo bị co lại */
+        }
+
+        /* 3. Đảm bảo các link menu không bị xuống dòng */
+        .nav-link-custom {
+            white-space: nowrap;
+        }
     </style>
 </head>
 <body>
@@ -289,7 +304,7 @@
                 'phin', 'nâu', 'đen', 'cold brew', 'robusta', 'arabica'
             ],
             tea: [
-                'trà', 'tea', 'oolong', 'sen', 'lài', 'cam', 'xả', 
+                'tea', 'oolong', 'sen', 'lài', 'cam', 'xả', 
                 'hoa cúc', 'đào', 'vải', 'nhãn', 'chanh', 'tắc'
             ],
             juice: [
@@ -297,7 +312,7 @@
                 'crush', 'ice blended', 'chanh tuyết', 'táo', 'dưa hấu'
             ],
             milk: [
-                'sữa', 'milk', 'yogurt', 'sữa chua', 'chocolate', 
+                'trà sữa', 'milk', 'yogurt', 'sữa chua', 'chocolate', 
                 'cacao', 'kem', 'đánh ngọt', 'trân châu', 'matcha latte', 'khoai môn latte'
             ],
             dessert: [
@@ -327,16 +342,22 @@
 
         function applyFilters() {
             const searchValue = document.getElementById('searchInput').value.trim().toLowerCase();
+            
             filteredProducts = allProducts.filter(p => {
-                const name = (p.product_name || p.name || '').toLowerCase();
-                const category = (p.category_name || '').toLowerCase();
-                const matchesSearch = !searchValue || name.includes(searchValue) || (p.description || '').toLowerCase().includes(searchValue);
+                // [SỬA] Đổi p.Name thành p.Product_Name (khớp với Stored Procedure)
+                const name = (p.Product_Name || p.Name || '').toLowerCase();
+                
+                const desc = (p.Description || '').toLowerCase();
+                
+                // Logic tìm kiếm
+                const matchesSearch = !searchValue || name.includes(searchValue) || desc.includes(searchValue);
 
                 if (currentCategory === 'all') return matchesSearch;
 
-                const keywords = categoryKeywords[currentCategory] || [currentCategory];
-                const target = category || name;
-                const matchesCategory = keywords.some(keyword => target.includes(keyword));
+                // Logic category
+                const keywords = categoryKeywords[currentCategory] || [];
+                const matchesCategory = keywords.some(keyword => name.includes(keyword));
+                
                 return matchesSearch && matchesCategory;
             });
             renderProducts();
@@ -357,24 +378,35 @@
         }
 
         function createCard(p) {
-            const price = formatCurrency(p.base_price || 0);
-            const desc = p.description || 'Luôn tươi mới mỗi ngày.';
-            const badge = getBadge(p.status);
-            const icon = getIcon(p);
+            // [SỬA] Mapping đúng tên cột từ SQL trả về
+            const pID = p.Product_ID;
+            
+            // QUAN TRỌNG: Cột trong SP là Product_Name
+            const pName = p.Product_Name || p.Name || 'Sản phẩm'; 
+            
+            const pDesc = p.Description || 'Hương vị tuyệt vời';
+            const pPrice = p.Base_price;
+            const pStatus = p.Status; 
+
+            const priceFormatted = formatCurrency(pPrice || 0);
+            const badge = getBadge(pStatus);
+            
+            // Truyền đúng tên món vào để lấy icon
+            const icon = getIcon(pName); 
 
             return `
                 <div class="col-sm-6 col-lg-4">
                     <div class="product-card position-relative">
                         ${badge ? `<span class="badge-soft ${badge.class} status-pill">${badge.text}</span>` : ''}
                         <div class="product-image">${icon}</div>
-                        <div class="product-title">${p.product_name || p.name || 'Sản phẩm'}</div>
-                        <p class="product-desc">${desc}</p>
+                        <div class="product-title">${pName}</div>
+                        <p class="product-desc">${pDesc}</p>
                         <div class="d-flex justify-content-between align-items-center mt-3">
                             <div>
-                                <div class="product-price">${price}</div>
-                                <div class="rating"><i class="bi bi-star-fill"></i> 4.${Math.floor(Math.random()*5)+5}/5</div>
+                                <div class="product-price">${priceFormatted}</div>
+                                <div class="rating"><i class="bi bi-star-fill"></i> 5.0</div>
                             </div>
-                            <button class="action-btn" onclick="orderProduct(this, ${p.product_id || p.id})">
+                            <button class="action-btn" onclick="orderProduct(this, ${pID})">
                                 <i class="bi bi-bag"></i> Đặt món
                             </button>
                         </div>
@@ -383,27 +415,18 @@
             `;
         }
 
-        function getIcon(p) {
-            const name = (p.product_name || p.name || '').toLowerCase();
-
-            // 1. Định nghĩa Map: Loại nào đi với Icon nào
+        function getIcon(productName) {
+            const name = (productName || '').toLowerCase();
+            // ... (giữ nguyên logic map icon) ...
+            // Copy lại logic map cũ hoặc tham chiếu từ cart.js
             const iconMap = {
-                coffee: '☕',  // Cà phê
-                tea: '🍵',     // Trà
-                juice: '🍹',   // Sinh tố/Đá xay
-                milk: '🧋',    // Sữa/Trân châu
-                dessert: '🍰'  // Bánh ngọt
+                coffee: '☕', tea: '🍵', juice: '🍹', milk: '🧋', dessert: '🍰'
             };
-
-            // 2. Quét qua từng danh mục trong categoryKeywords
             for (const [category, keywords] of Object.entries(categoryKeywords)) {
-                // Kiểm tra nếu tên sản phẩm chứa BẤT KỲ từ khóa nào của danh mục này
                 if (keywords.some(keyword => name.includes(keyword))) {
-                    return iconMap[category]; // Trả về icon tương ứng ngay lập tức
+                    return iconMap[category];
                 }
             }
-
-            // 3. Nếu không khớp danh mục nào -> Trả về icon mặc định
             return '🍽️'; 
         }
 

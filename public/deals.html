@@ -128,6 +128,22 @@
             background: white;
             margin-bottom: 10px;
         }
+
+        /* 1. Mở rộng chiều ngang của Header ra 96% màn hình (thay vì giới hạn ở giữa) */
+        .navbar-custom .container {
+            max-width: 96% !important; 
+        }
+
+        /* 2. Đảm bảo Logo và tên thương hiệu luôn nằm trên 1 dòng, không bị rớt chữ */
+        .navbar-brand-custom {
+            white-space: nowrap; 
+            flex-shrink: 0; /* Không cho phép logo bị co lại */
+        }
+
+        /* 3. Đảm bảo các link menu không bị xuống dòng */
+        .nav-link-custom {
+            white-space: nowrap;
+        }
     </style>
 </head>
 <body>
@@ -233,56 +249,52 @@
         function renderVouchers(vouchers) {
             const container = document.getElementById('voucherContainer');
             
-            if (!vouchers || vouchers.length === 0) {
-                container.innerHTML = `
-                    <div class="col-12 text-center">
-                        <p class="text-muted">Hiện chưa có voucher nào</p>
-                    </div>
-                `;
-                return;
-            }
+            // ... (giữ nguyên đoạn kiểm tra vouchers.length == 0) ...
 
-            // Lọc chỉ hiển thị voucher còn hiệu lực (kiểm tra nhiều cách)
+            // Lọc voucher còn hiệu lực (giữ nguyên logic cũ)
             const today = new Date();
             today.setHours(0, 0, 0, 0);
             
             const activeVouchers = vouchers.filter(v => {
-                // Kiểm tra status
-                const statusOk = (v.status && (
-                    v.status.includes('hiệu lực') || 
-                    v.status === 'Còn hiệu lực' ||
-                    v.status.toLowerCase().includes('còn')
+                // [SỬA] Mapping cho đúng tên cột SQL (Validity_start/end)
+                const vStart = v.validity_start || v.Validity_start;
+                const vEnd = v.validity_end || v.Validity_end;
+                const vStatus = v.status || v.Status;
+
+                // Logic check status
+                const statusOk = (vStatus && (
+                    vStatus.includes('hiệu lực') || 
+                    vStatus === 'Còn hiệu lực' ||
+                    vStatus.toLowerCase().includes('còn')
                 ));
                 
-                // Kiểm tra ngày thủ công nếu có
-                if (v.validity_start && v.validity_end) {
-                    const start = new Date(v.validity_start);
-                    const end = new Date(v.validity_end);
+                if (vStart && vEnd) {
+                    const start = new Date(vStart);
+                    const end = new Date(vEnd);
                     start.setHours(0, 0, 0, 0);
                     end.setHours(23, 59, 59, 999);
                     const dateOk = today >= start && today <= end;
                     return statusOk || dateOk;
                 }
-                
                 return statusOk;
             });
             
-            if (activeVouchers.length === 0) {
-                container.innerHTML = `
-                    <div class="col-12 text-center">
-                        <p class="text-muted">Hiện không có voucher nào còn hiệu lực</p>
-                        <small class="text-muted">Tổng số voucher: ${vouchers.length}</small>
-                    </div>
-                `;
-                return;
-            }
+            // ... (giữ nguyên đoạn kiểm tra activeVouchers.length == 0) ...
 
             container.innerHTML = activeVouchers.map(v => {
-                const icon = getVoucherIcon(v.discount_rate, v.condition_text);
-                const title = getVoucherTitle(v.discount_rate, v.condition_text);
-                const desc = v.condition_text || `Giảm ${v.discount_rate}% cho đơn hàng`;
-                const code = v.voucher_code;
-                const expiry = formatDate(v.validity_end);
+                // [QUAN TRỌNG - SỬA ĐOẠN NÀY]
+                // Mapping tên cột từ SQL Server sang biến JS
+                // Trong DB: Cột 'Name' chứa mã code (VD: WELCOME10)
+                const code = v.voucher_code || v.Name || 'CODE'; 
+                const discount = v.discount_rate || v.Discount_rate || 0;
+                const condition = v.condition_text || v.Condition_text;
+                const endDate = v.validity_end || v.Validity_end;
+
+                // Các hàm hỗ trợ hiển thị (giữ nguyên)
+                const icon = getVoucherIcon(discount, condition);
+                const title = getVoucherTitle(discount, condition);
+                const desc = condition || `Giảm ${discount}% cho đơn hàng`;
+                const expiry = formatDate(endDate);
                 
                 return `
                     <div class="col-md-6 col-lg-4">
@@ -370,7 +382,7 @@
                     btnDiv.className = 'mt-4';
                     btnDiv.innerHTML = `
                         <button class="btn btn-primary px-4 py-2 fw-bold rounded-pill" 
-                                onclick="alert('Tính năng tạo Voucher (Gọi thủ tục 2.1.b) đang phát triển')">
+                                onclick="alert('Tính năng tạo Voucher đang phát triển')">
                             <i class="bi bi-plus-circle"></i> Phát hành Voucher mới
                         </button>
                     `;

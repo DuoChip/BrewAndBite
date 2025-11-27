@@ -91,13 +91,51 @@
             gap: 10px;
             align-items: center;
         }
+
+        /* 1. Mở rộng chiều ngang của Header ra 96% màn hình (thay vì giới hạn ở giữa) */
+        .navbar-custom .container {
+            max-width: 96% !important; 
+        }
+
+        /* 2. Đảm bảo Logo và tên thương hiệu luôn nằm trên 1 dòng, không bị rớt chữ */
+        .navbar-brand-custom {
+            border-bottom: none !important;
+            white-space: nowrap; 
+            flex-shrink: 0; /* Không cho phép logo bị co lại */
+        }
+
+        /* 3. Đảm bảo các link menu không bị xuống dòng */
+        .nav-link-custom {
+            white-space: nowrap;
+        }
+
+        .navbar-brand-custom img {
+            height: 55px; /* <--- Giảm số này xuống (ví dụ: 40px hoặc 45px) */
+            width: auto;  /* Giữ nguyên dòng này để tỷ lệ ảnh không bị méo */
+            transition: transform 0.3s ease;
+        }
+
+        navbar-brand-custom*,
+        .navbar-brand-custom*:link,
+        .navbar-brand-custom*:visited {
+            text-decoration: none !important;
+            color: #6C3A1F !important;
+            text-decoration: none !important;
+        }
+
+        .navbar-brand-custom .brand-text div {
+            color: #6C3A1F !important;
+        }
+
     </style>
 </head>
 <body>
     <nav class="navbar navbar-expand-lg navbar-custom">
         <div class="container">
-            <a class="navbar-brand d-flex align-items-center gap-2" href="/">
-                <i class="bi bi-cup-hot"></i> Brew & Bite
+            <a class="navbar-brand-custom d-flex align-items-center gap-2" href="/">
+                <img src="/assets/logo1.png" alt="Brew & Bite Logo">
+                <div class="brand-text"> <div>Brew & Bite</div>
+                </div>
             </a>
             <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
                 <span class="navbar-toggler-icon"></span>
@@ -201,40 +239,16 @@
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     <script>
         const loginForm = document.getElementById('loginForm');
-        const registerForm = document.getElementById('registerForm');
-        const loginTab = document.getElementById('loginTab');
-        const registerTab = document.getElementById('registerTab');
-        const loginAlert = document.getElementById('loginAlert');
-        const registerAlert = document.getElementById('registerAlert');
-
-        function switchTab(tab) {
-            if (tab === 'login') {
-                loginForm.classList.remove('d-none');
-                registerForm.classList.add('d-none');
-                loginTab.classList.add('active');
-                registerTab.classList.remove('active');
-                setAlert(registerAlert, '');
-            } else {
-                loginForm.classList.add('d-none');
-                registerForm.classList.remove('d-none');
-                loginTab.classList.remove('active');
-                registerTab.classList.add('active');
-                setAlert(loginAlert, '');
-            }
-        }
+        // ... (Giữ nguyên các biến khai báo tab/alert) ...
 
         function setAlert(el, message, type = 'danger') {
             if (!el) return;
-            if (!message) {
-                el.classList.add('d-none');
-                el.textContent = '';
-                return;
-            }
+            if (!message) { el.classList.add('d-none'); el.textContent = ''; return; }
             el.className = `alert alert-${type}`;
             el.textContent = message;
         }
 
-        // --- XỬ LÝ LOGIC ĐĂNG NHẬP ---
+        // --- XỬ LÝ ĐĂNG NHẬP ---
         loginForm.addEventListener('submit', async (event) => {
             event.preventDefault();
             setAlert(loginAlert, '');
@@ -245,8 +259,7 @@
             };
             
             const button = loginForm.querySelector('button[type="submit"]');
-            button.disabled = true;
-            button.textContent = 'Đang xử lý...';
+            button.disabled = true; button.textContent = 'Đang xử lý...';
 
             try {
                 const res = await fetch('/api/auth/login', {
@@ -258,85 +271,63 @@
                 const data = await res.json();
                 if (!data.success) throw new Error(data.message);
 
-                // --- DEBUG: In ra để xem Role thực sự là gì ---
-                console.log('>>> LOGIN SUCCESS');
-                console.log('Role nhận được:', data.user.role);
+                console.log('>>> LOGIN SUCCESS', data.user);
 
-                // 1. Lưu thông tin user gốc
-                localStorage.removeItem('current_role');
+                // 1. Lưu thông tin user gốc (chứa tất cả quyền)
                 localStorage.setItem('brew_user', JSON.stringify(data.user));
                 
-                // 2. Dispatch event cập nhật UI (Avatar trên navbar)
-                window.dispatchEvent(new CustomEvent('brew:userchange', { detail: data.user }));
+                // Mặc định set current_role là customer trước (an toàn)
+                localStorage.setItem('current_role', 'customer');
 
                 setAlert(loginAlert, 'Đăng nhập thành công!', 'success');
 
-                // 3. LOGIC CHECK ROLE
-                // Nếu là Admin hoặc Manager -> Hiện bảng chọn
-                const privilegedRoles = ['admin', 'manager', 'store_personnel', 'staff', 'shipper', 'support'];
+                // 2. Kiểm tra quyền để hiện Modal chọn vai trò
+                // Các role được coi là "Nhân viên"
+                const staffRoles = ['admin', 'manager', 'store_personnel', 'staff', 'shipper', 'support'];
+                const userRole = data.user.role; // Đã được backend lowercase
 
-                if (privilegedRoles.includes(data.user.role)) {
-                    console.log('>>> Role này CÓ quyền quản lý -> Hiện Modal');
+                if (staffRoles.includes(userRole)) {
+                    console.log('>>> User là nhân viên -> Hiện Modal chọn vai trò');
                     const roleModal = new bootstrap.Modal(document.getElementById('roleModal'));
                     roleModal.show();
                 } else {
-                    console.log('>>> Role này là Khách hàng -> Vào trang chủ');
-                    localStorage.setItem('current_role', 'customer');
+                    console.log('>>> User là khách hàng -> Chuyển về trang chủ');
+                    // Dispatch event để cập nhật UI ngay lập tức
+                    window.dispatchEvent(new CustomEvent('brew:userchange', { detail: data.user }));
                     setTimeout(() => window.location.href = '/', 1000);
                 }
 
             } catch (err) {
                 setAlert(loginAlert, err.message || 'Không thể đăng nhập');
-                button.disabled = false;
-                button.textContent = 'Đăng nhập';
+                button.disabled = false; button.textContent = 'Đăng nhập';
             }
         });
 
-        // --- XỬ LÝ ĐĂNG KÝ ---
-        registerForm.addEventListener('submit', async (event) => {
-            event.preventDefault();
-            setAlert(registerAlert, '');
-            const body = {
-                full_name: document.getElementById('registerName').value,
-                email: document.getElementById('registerEmail').value,
-                password: document.getElementById('registerPassword').value
-            };
-            const button = registerForm.querySelector('button[type="submit"]');
-            button.disabled = true;
-            button.textContent = 'Đang đăng ký...';
-            try {
-                const res = await fetch('/api/auth/register', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(body)
-                });
-                const data = await res.json();
-                if (!data.success) throw new Error(data.message);
-                setAlert(registerAlert, 'Đăng ký thành công! Bạn có thể đăng nhập ngay.', 'success');
-                setTimeout(() => switchTab('login'), 1200);
-            } catch (err) {
-                setAlert(registerAlert, err.message || 'Không thể đăng ký');
-            } finally {
-                button.disabled = false;
-                button.textContent = 'Đăng ký';
-            }
-        });
-
-        // --- HÀM XỬ LÝ CHỌN ROLE TỪ MODAL ---
-        window.selectRole = function(role) {
-            // Lưu vai trò hiện tại vào session
-            localStorage.setItem('current_role', role);
+        // --- HÀM XỬ LÝ KHI CHỌN VAI TRÒ TRONG MODAL ---
+        window.selectRole = function(selectedMode) {
+            const user = JSON.parse(localStorage.getItem('brew_user'));
             
-            // Ẩn modal
-            const roleModal = bootstrap.Modal.getInstance(document.getElementById('roleModal'));
-            roleModal.hide();
-
-            // Điều hướng
-            if (role === 'manager') {
-                window.location.href = '/products/manage';
+            if (selectedMode === 'manager') {
+                // Nếu chọn "Làm việc", set current_role thành role thật của họ (vd: manager, staff)
+                localStorage.setItem('current_role', user.role);
+                
+                // Điều hướng dựa trên role
+                if (user.role === 'manager' || user.role === 'admin') {
+                    window.location.href = '/products/manage'; // Trang quản lý
+                } else if (user.role === 'shipper') {
+                    window.location.href = '/'; // (Sau này có trang shipper thì trỏ tới đó)
+                    alert('Xin chào Shipper! Giao diện Shipper đang phát triển.');
+                } else {
+                    window.location.href = '/'; // Staff thường về trang chủ (nhưng header sẽ khác)
+                }
             } else {
+                // Nếu chọn "Khách hàng", set current_role = customer
+                localStorage.setItem('current_role', 'customer');
                 window.location.href = '/';
             }
+            
+            // Cập nhật UI Header sau khi chọn
+            window.dispatchEvent(new CustomEvent('brew:userchange', { detail: user }));
         }
     </script>
     <script src="/js/auth-ui.js"></script>
