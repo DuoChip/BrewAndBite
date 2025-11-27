@@ -18,10 +18,40 @@
             padding: 15px 0;
             box-shadow: 0 3px 20px rgba(0,0,0,0.08);
         }
-        .navbar-brand {
+        .navbar-brand-custom {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            text-decoration: none !important; /* QUAN TRỌNG: Bỏ gạch chân */
+            color: #8B4513 !important;       /* QUAN TRỌNG: Màu nâu */
             font-weight: 700;
-            color: #8B4513 !important;
+            font-size: 1.5rem;
+            line-height: 1.2;
         }
+
+        .navbar-brand-custom i {
+            font-size: 2rem;
+            color: #8B4513;
+        }
+
+        .navbar-brand-custom .tagline {
+            font-size: 0.85rem;
+            color: #999;
+            font-weight: normal;
+            display: block;
+            margin-top: -5px;
+        }
+
+        .navbar-brand-custom:hover {
+            color: #6C3A1F !important; /* Hiệu ứng khi di chuột */
+        }
+
+        .navbar-brand-custom img {
+            height: 55px; /* <--- Giảm số này xuống (ví dụ: 40px hoặc 45px) */
+            width: auto;  /* Giữ nguyên dòng này để tỷ lệ ảnh không bị méo */
+            transition: transform 0.3s ease;
+        }
+        
         .nav-link-custom {
             color: #8B4513 !important;
             font-weight: 500;
@@ -175,26 +205,48 @@
     </style>
 </head>
 <body>
-    <nav class="navbar navbar-expand-lg navbar-custom">
+    <nav class="navbar navbar-expand-lg navbar-custom sticky-top">
         <div class="container">
-            <a class="navbar-brand d-flex align-items-center gap-2" href="/">
-                <i class="bi bi-cup-hot"></i> Brew & Bite
+            <a class="navbar-brand-custom" href="/">
+                <img src="/assets/logo1.png" alt="Brew & Bite Logo">
+                <div class="brand-text"> <div>Brew & Bite</div>
+                    <div class="tagline">Cà phê & Đồ ngon mỗi ngày</div>
+                </div>
             </a>
+
             <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
                 <span class="navbar-toggler-icon"></span>
             </button>
+
             <div class="collapse navbar-collapse" id="navbarNav">
                 <div class="navbar-nav mx-auto">
-                    <a class="nav-link nav-link-custom" href="/">Trang chủ</a>
-                    <a class="nav-link nav-link-custom active" href="/products">Thực đơn</a>
-                    <a class="nav-link nav-link-custom" href="/branches">Chi nhánh</a>
-                    <a class="nav-link nav-link-custom" href="/deals">Ưu đãi</a>
-                    <a class="nav-link nav-link-custom" href="/cart">Giỏ hàng</a>
-                    <a class="nav-link nav-link-custom" href="/about">Về chúng tôi</a>
+                    <a class="nav-link nav-link-custom" href="/">
+                        <i class="bi bi-house-door"></i> Trang chủ
+                    </a>
+                    
+                    <a class="nav-link nav-link-custom active" href="/products">
+                        <i class="bi bi-book"></i> Thực đơn
+                    </a>
+                    
+                    <a class="nav-link nav-link-custom" href="/branches">
+                        <i class="bi bi-building"></i> Chi nhánh
+                    </a>
+                    
+                    <a class="nav-link nav-link-custom" href="/deals">
+                        <i class="bi bi-gift"></i> Ưu đãi
+                    </a>
+                    
+                    <a class="nav-link nav-link-custom" href="/cart">
+                        <i class="bi bi-cart3"></i> Giỏ hàng
+                    </a>
+                    
+                    <a class="nav-link nav-link-custom" href="/about">
+                        <i class="bi bi-info-circle"></i> Về chúng tôi
+                    </a>
                 </div>
-                <div class="d-flex align-items-center gap-2">
-                    <div class="auth-actions"></div>
-                </div>
+                
+                <div class="auth-actions">
+                    </div>
             </div>
         </div>
     </nav>
@@ -212,9 +264,9 @@
         <button class="chip active" data-category="all" onclick="filterByCategory(this)">Tất cả</button>
         <button class="chip" data-category="coffee" onclick="filterByCategory(this)">☕ Cà phê</button>
         <button class="chip" data-category="tea" onclick="filterByCategory(this)">🍵 Trà</button>
-        <button class="chip" data-category="juice" onclick="filterByCategory(this)">🥤 Đá xay</button>
-        <button class="chip" data-category="milk" onclick="filterByCategory(this)">🧋 Đánh ngọt</button>
-        <button class="chip" data-category="dessert" onclick="filterByCategory(this)">🍰 Ăn nhẹ</button>
+        <button class="chip" data-category="juice" onclick="filterByCategory(this)">🍹 Đá xay</button>
+        <button class="chip" data-category="milk" onclick="filterByCategory(this)">🧋 Trà sữa</button>
+        <button class="chip" data-category="dessert" onclick="filterByCategory(this)">🍰 Bánh ngọt</button>
     </div>
 
     <section class="products-section container">
@@ -231,11 +283,27 @@
         let currentCategory = 'all';
 
         const categoryKeywords = {
-            coffee: ['cafe', 'cà phê'],
-            tea: ['trà', 'tea'],
-            juice: ['đá xay', 'smoothie', 'juice'],
-            milk: ['sữa', 'latte', 'milk'],
-            dessert: ['bánh', 'cake', 'dessert']
+            coffee: [
+                'cafe', 'cà phê', 'coffee', 'americano', 'cappuccino',
+                'espresso', 'mocha', 'macchiato', 'bạc xỉu', 
+                'phin', 'nâu', 'đen', 'cold brew', 'robusta', 'arabica'
+            ],
+            tea: [
+                'trà', 'tea', 'oolong', 'sen', 'lài', 'cam', 'xả', 
+                'hoa cúc', 'đào', 'vải', 'nhãn', 'chanh', 'tắc'
+            ],
+            juice: [
+                'đá xay', 'smoothie', 'sinh tố', 'nước ép', 'juice', 
+                'crush', 'ice blended', 'chanh tuyết', 'táo', 'dưa hấu'
+            ],
+            milk: [
+                'sữa', 'milk', 'yogurt', 'sữa chua', 'chocolate', 
+                'cacao', 'kem', 'đánh ngọt', 'trân châu', 'matcha latte'
+            ],
+            dessert: [
+                'bánh', 'cake', 'muffin', 'croissant', 'tiramisu', 
+                'cookie', 'ngọt', 'snack', 'ăn nhẹ', 'mousse', 'toast'
+            ]
         };
 
         async function fetchProducts() {
@@ -317,11 +385,26 @@
 
         function getIcon(p) {
             const name = (p.product_name || p.name || '').toLowerCase();
-            if (name.includes('trà')) return '🍵';
-            if (name.includes('sinh tố') || name.includes('đá')) return '🥤';
-            if (name.includes('bánh')) return '🍰';
-            if (name.includes('sữa')) return '🧋';
-            return '☕';
+
+            // 1. Định nghĩa Map: Loại nào đi với Icon nào
+            const iconMap = {
+                coffee: '☕',  // Cà phê
+                tea: '🍵',     // Trà
+                juice: '🍹',   // Sinh tố/Đá xay
+                milk: '🧋',    // Sữa/Trân châu
+                dessert: '🍰'  // Bánh ngọt
+            };
+
+            // 2. Quét qua từng danh mục trong categoryKeywords
+            for (const [category, keywords] of Object.entries(categoryKeywords)) {
+                // Kiểm tra nếu tên sản phẩm chứa BẤT KỲ từ khóa nào của danh mục này
+                if (keywords.some(keyword => name.includes(keyword))) {
+                    return iconMap[category]; // Trả về icon tương ứng ngay lập tức
+                }
+            }
+
+            // 3. Nếu không khớp danh mục nào -> Trả về icon mặc định
+            return '🍽️'; 
         }
 
         function getBadge(status) {
