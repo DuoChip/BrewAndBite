@@ -3,6 +3,30 @@ let currentUser = null;
 let currentCartId = null;
 let currentVoucher = null;
 
+// --- CẤU HÌNH ICON (Copy từ products.html sang để đồng bộ) ---
+const categoryKeywords = {
+    coffee: ['cafe', 'cà phê', 'coffee', 'americano', 'cappuccino', 'espresso', 'mocha', 'macchiato', 'bạc xỉu', 'phin', 'nâu', 'đen', 'cold brew', 'robusta', 'arabica'],
+    tea: ['trà', 'tea', 'oolong', 'sen', 'lài', 'cam', 'sả', 'hoa cúc', 'đào', 'vải', 'nhãn', 'chanh', 'tắc', 'matcha'],
+    juice: ['đá xay', 'smoothie', 'sinh tố', 'nước ép', 'juice', 'crush', 'ice blended', 'chanh tuyết', 'táo', 'dưa hấu'],
+    milk: ['sữa', 'milk', 'yogurt', 'sữa chua', 'chocolate', 'cacao', 'kem', 'đánh ngọt', 'trân châu', 'khoai môn'],
+    dessert: ['bánh', 'cake', 'muffin', 'croissant', 'tiramisu', 'cookie', 'ngọt', 'snack', 'ăn nhẹ', 'mousse', 'toast']
+};
+
+function getIcon(productName) {
+    const name = (productName || '').toLowerCase();
+    const iconMap = { coffee: '☕', tea: '🍵', juice: '🥤', milk: '🧋', dessert: '🍰' };
+
+    for (const [category, keywords] of Object.entries(categoryKeywords)) {
+        if (keywords.some(keyword => name.includes(keyword))) {
+            // Trả về icon dạng text hoặc HTML tùy bạn chọn
+            // Ở đây dùng Emoji cho gọn, nếu muốn dùng Bootstrap Icon thì return thẻ <i>...</i>
+            return `<span style="font-size: 2rem;">${iconMap[category]}</span>`; 
+        }
+    }
+    return `<span style="font-size: 2rem;">🍽️</span>`;
+}
+// -----------------------------------------------------------
+
 const getCurrentUser = () => {
     // Luôn đọc lại từ localStorage để đảm bảo sync
     const stored = localStorage.getItem('brew_user');
@@ -262,22 +286,33 @@ async function loadSuggestions() {
     try {
         const res = await fetch('/api/products');
         const data = await res.json();
+        
         if (!data.success) throw new Error();
+        
+        // Lấy ngẫu nhiên 4 sản phẩm (hoặc lấy 4 cái đầu)
         const items = (data.data || []).slice(0, 4);
         const grid = document.getElementById('suggestGrid');
-        grid.innerHTML = items.map(item => `
-            <div class="col-sm-6 col-lg-3">
-                <div class="suggest-card">
-                    <div class="icon">${iconFromName(item.product_name || item.name)}</div>
-                    <h6>${item.product_name || item.name}</h6>
-                    <p class="text-muted small">${formatCurrency(item.base_price)}</p>
-                    <button onclick="addToCart(${item.product_id})">Thêm</button>
+        
+        if (grid) {
+            grid.innerHTML = items.map(item => `
+                <div class="col-sm-6 col-lg-3">
+                    <div class="suggest-card">
+                        <div class="icon mb-2">${getIcon(item.product_name || item.name)}</div>
+                        
+                        <h6 class="fw-bold mb-1">${item.product_name || item.name}</h6>
+                        <p class="text-muted small mb-3">${formatCurrency(item.base_price)}</p>
+                        
+                        <button class="btn btn-sm btn-outline-primary rounded-pill px-3" 
+                                onclick="addToCart(${item.product_id})">
+                            <i class="bi bi-plus-lg"></i> Thêm
+                        </button>
+                    </div>
                 </div>
-            </div>
-        `).join('');
-    } catch {
-        document.getElementById('suggestGrid').innerHTML =
-            '<div class="col-12 text-muted text-center">Không thể tải đề xuất.</div>';
+            `).join('');
+        }
+    } catch (e) {
+        const grid = document.getElementById('suggestGrid');
+        if (grid) grid.innerHTML = '<div class="col-12 text-muted text-center">Không thể tải đề xuất.</div>';
     }
 }
 

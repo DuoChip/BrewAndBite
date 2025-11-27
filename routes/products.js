@@ -82,12 +82,16 @@ router.get('/:id', async (req, res) => {
 });
 
 // =============================================
-// POST: Thêm sản phẩm mới (gọi sp_Product_Insert)
+// POST: Thêm sản phẩm mới (gọi sp_Add_Product)
 // =============================================
 router.post('/', async (req, res) => {
     try {
-        const { name, description, base_price, status } = req.body;
+        // 1. Nhận user_id từ request body
+        const { name, description, base_price, status, user_id, branch_ids } = req.body;
         
+        // 2. Chuyển mảng chi nhánh thành chuỗi (ví dụ "1,2" hoặc "ALL")
+        const branchListStr = (branch_ids && branch_ids.length > 0) ? branch_ids.join(',') : 'ALL';
+
         const pool = await poolPromise;
         const request = pool.request();
         
@@ -96,7 +100,14 @@ router.post('/', async (req, res) => {
         request.input('base_price', sql.Decimal(10, 2), parseFloat(base_price));
         request.input('status', sql.NVarChar(20), status || 'available');
         
-        const result = await request.execute('sp_Product_Insert');
+        // --- CÁC THAM SỐ CÒN THIẾU MÀ BẠN CẦN THÊM ---
+        request.input('user_id', sql.Int, user_id); // <--- QUAN TRỌNG: Sửa lỗi thiếu user_id
+        request.input('branch_list', sql.NVarChar(sql.MAX), branchListStr); // <--- Thêm cái này để hỗ trợ chọn chi nhánh
+        // ----------------------------------------------
+        
+        // Lưu ý: Tên SP trong SQL của bạn là sp_Product_Insert hay sp_Add_Product?
+        // Trong đoạn SQL bạn gửi, tên là sp_Add_Product. Hãy chắc chắn tên này đúng.
+        const result = await request.execute('sp_Add_Product'); 
         
         res.json({ 
             success: true, 
@@ -117,31 +128,28 @@ router.post('/', async (req, res) => {
 // =============================================
 router.put('/:id', async (req, res) => {
     try {
-        const productId = parseInt(req.params.id);
-        const { name, description, base_price, status } = req.body;
-        
+        const { name, description, base_price, status, user_id, branch_ids } = req.body;
+        // Chuyển mảng [1, 2] thành "1,2"
+        const branchListStr = (branch_ids && branch_ids.length > 0) ? branch_ids.join(',') : null;
+
         const pool = await poolPromise;
         const request = pool.request();
         
-        request.input('product_id', sql.Int, productId);
-        request.input('name', sql.NVarChar(150), name || null);
-        request.input('description', sql.NVarChar(sql.MAX), description || null);
-        request.input('base_price', sql.Decimal(10, 2), base_price ? parseFloat(base_price) : null);
-        request.input('status', sql.NVarChar(20), status || null);
+        request.input('product_id', sql.Int, parseInt(req.params.id));
+        request.input('name', sql.NVarChar(150), name);
+        request.input('description', sql.NVarChar(sql.MAX), description);
+        request.input('base_price', sql.Decimal(10, 2), base_price);
+        request.input('status', sql.NVarChar(20), status);
+        request.input('user_id', sql.Int, user_id);
         
-        const result = await request.execute('sp_Product_Update');
+        // Tham số mới
+        request.input('branch_list', sql.NVarChar(sql.MAX), branchListStr);
         
-        res.json({ 
-            success: true, 
-            message: 'Cập nhật sản phẩm thành công',
-            updatedId: productId
-        });
+        await request.execute('sp_Update_Product');
+        
+        res.json({ success: true, message: 'Cập nhật thành công' });
     } catch (err) {
-        console.error('Lỗi khi cập nhật sản phẩm:', err);
-        res.status(400).json({ 
-            success: false, 
-            message: err.message || 'Lỗi khi cập nhật sản phẩm'
-        });
+        res.status(400).json({ success: false, message: err.message });
     }
 });
 
@@ -150,26 +158,21 @@ router.put('/:id', async (req, res) => {
 // =============================================
 router.delete('/:id', async (req, res) => {
     try {
-        const productId = parseInt(req.params.id);
-        
+        // Nhận branch_ids từ body (nếu xóa cụ thể) hoặc query param
+        // Mặc định là 'ALL' nếu không gửi gì
+        const branchListStr = req.body.branch_ids ? req.body.branch_ids.join(',') : 'ALL';
+
         const pool = await poolPromise;
         const request = pool.request();
         
-        request.input('product_id', sql.Int, productId);
+        request.input('product_id', sql.Int, parseInt(req.params.id));
+        request.input('branch_list', sql.NVarChar(sql.MAX), branchListStr);
         
-        const result = await request.execute('sp_Product_Delete');
+        await request.execute('sp_Delete_Product');
         
-        res.json({ 
-            success: true, 
-            message: 'Xóa sản phẩm thành công',
-            deletedId: productId
-        });
+        res.json({ success: true, message: 'Xóa thành công' });
     } catch (err) {
-        console.error('Lỗi khi xóa sản phẩm:', err);
-        res.status(400).json({ 
-            success: false, 
-            message: err.message || 'Lỗi khi xóa sản phẩm'
-        });
+        res.status(400).json({ success: false, message: err.message });
     }
 });
 
