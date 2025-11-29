@@ -8,219 +8,44 @@
     <link rel="icon" href="/assets/logo-web.png" type="image/png">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
     <style>
-        body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            background: #FFF6EA;
-            margin: 0;
-            color: #431407;
-        }
-        .navbar-custom {
-            background: white !important;
-            padding: 15px 0;
-            box-shadow: 0 3px 20px rgba(0,0,0,0.08);
-        }
-        .navbar-brand-custom {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            text-decoration: none !important; /* QUAN TRỌNG: Bỏ gạch chân */
-            color: #8B4513 !important;       /* QUAN TRỌNG: Màu nâu */
-            font-weight: 700;
-            font-size: 1.5rem;
-            line-height: 1.2;
-        }
-
-        .navbar-brand-custom i {
-            font-size: 2rem;
-            color: #8B4513;
-        }
-
-        .navbar-brand-custom .tagline {
-            font-size: 0.85rem;
-            color: #999;
-            font-weight: normal;
-            display: block;
-            margin-top: -5px;
-        }
-
-        .navbar-brand-custom:hover {
-            color: #6C3A1F !important; /* Hiệu ứng khi di chuột */
-        }
-
-        .navbar-brand-custom img {
-            height: 55px; /* <--- Giảm số này xuống (ví dụ: 40px hoặc 45px) */
-            width: auto;  /* Giữ nguyên dòng này để tỷ lệ ảnh không bị méo */
-            transition: transform 0.3s ease;
-        }
-        
-        .nav-link-custom {
-            color: #8B4513 !important;
-            font-weight: 500;
-            border-radius: 20px;
-            padding: 8px 18px !important;
-        }
-        .nav-link-custom.active {
-            background: #FFB347;
-            color: white !important;
-        }
-        .login-btn {
-            background: #431407;
-            color: white;
-            border: none;
-            border-radius: 25px;
-            padding: 10px 20px;
-            font-weight: 600;
-        }
-        .menu-hero {
-            background: linear-gradient(180deg, #F9F5FF 0%, #FFF6EA 100%);
-            text-align: center;
-            padding: 60px 20px 40px;
-        }
-        .menu-hero h1 {
-            font-size: 2.8rem;
-            font-weight: 700;
-            margin-bottom: 10px;
-        }
-        .menu-hero p {
-            color: #6B4F4F;
-            margin-bottom: 30px;
-        }
-        .search-box {
-            max-width: 480px;
-            margin: 0 auto;
-            position: relative;
-        }
-        .search-box input {
-            width: 100%;
-            border-radius: 40px;
-            border: 2px solid #FFD6A5;
-            padding: 12px 45px;
-            font-size: 1rem;
-        }
-        .search-box i {
-            position: absolute;
-            top: 50%;
-            left: 18px;
-            transform: translateY(-50%);
-            color: #FF8C42;
-            font-size: 1.2rem;
-        }
-        .filter-bar {
-            background: white;
-            margin: -30px auto 30px;
-            border-radius: 60px;
-            padding: 15px 30px;
-            max-width: 900px;
-            box-shadow: 0 15px 35px rgba(0,0,0,0.08);
-            display: flex;
-            flex-wrap: wrap;
-            gap: 10px;
-            justify-content: center;
-        }
-        .chip {
-            border: none;
-            border-radius: 25px;
-            padding: 8px 20px;
-            font-weight: 600;
-            background: #FFF1E6;
-            color: #8B4513;
-            transition: all 0.2s;
-        }
-        .chip.active {
-            background: #8B4513;
-            color: white;
-        }
-        .products-section {
-            padding: 20px 0 60px;
-            max-width: 1100px;
-            margin: 0 auto;
-        }
-        .product-card {
-            background: white;
-            border: none;
-            border-radius: 25px;
-            padding: 20px;
-            box-shadow: 0 10px 30px rgba(0,0,0,0.08);
-            transition: transform 0.2s;
-            height: 100%;
-        }
-        .product-card:hover {
-            transform: translateY(-5px);
-        }
-        .product-image {
-            width: 80px;
-            height: 80px;
-            border-radius: 20px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 2.5rem;
-            background: #FFE5D9;
-            margin-bottom: 15px;
-        }
-        .product-title {
-            font-size: 1.1rem;
-            font-weight: 700;
-            margin-bottom: 5px;
-        }
-        .product-desc {
-            color: #6B4F4F;
-            font-size: 0.9rem;
-            min-height: 40px;
-        }
-        .product-price {
-            font-size: 1.2rem;
-            font-weight: 700;
-            color: #8B4513;
-        }
-        .badge-soft {
-            border-radius: 20px;
-            padding: 3px 12px;
-            font-size: 0.75rem;
-            font-weight: 600;
-        }
+        /* (Giữ nguyên toàn bộ phần CSS của bạn) */
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #FFF6EA; margin: 0; color: #431407; }
+        .navbar-custom { background: white !important; padding: 15px 0; box-shadow: 0 3px 20px rgba(0,0,0,0.08); }
+        .navbar-custom .container { max-width: 96% !important; }
+        .navbar-brand-custom { display: flex; align-items: center; gap: 10px; text-decoration: none !important; color: #8B4513 !important; font-weight: 700; font-size: 1.5rem; line-height: 1.2; white-space: nowrap; flex-shrink: 0; }
+        .navbar-brand-custom i { font-size: 2rem; color: #8B4513; }
+        .navbar-brand-custom .tagline { font-size: 0.85rem; color: #999; font-weight: normal; display: block; margin-top: -5px; }
+        .navbar-brand-custom:hover { color: #6C3A1F !important; }
+        .navbar-brand-custom img { height: 55px; width: auto; transition: transform 0.3s ease; }
+        .nav-link-custom { color: #8B4513 !important; font-weight: 500; border-radius: 20px; padding: 8px 18px !important; white-space: nowrap; }
+        .nav-link-custom.active { background: #FFB347; color: white !important; }
+        .menu-hero { background: linear-gradient(180deg, #F9F5FF 0%, #FFF6EA 100%); text-align: center; padding: 60px 20px 40px; }
+        .menu-hero h1 { font-size: 2.8rem; font-weight: 700; margin-bottom: 10px; }
+        .menu-hero p { color: #6B4F4F; margin-bottom: 30px; }
+        .search-box { max-width: 480px; margin: 0 auto; position: relative; }
+        .search-box input { width: 100%; border-radius: 40px; border: 2px solid #FFD6A5; padding: 12px 45px; font-size: 1rem; }
+        .search-box i { position: absolute; top: 50%; left: 18px; transform: translateY(-50%); color: #FF8C42; font-size: 1.2rem; }
+        .filter-bar { background: white; margin: -30px auto 30px; border-radius: 60px; padding: 15px 30px; max-width: 900px; box-shadow: 0 15px 35px rgba(0,0,0,0.08); display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+        .chip { border: none; border-radius: 25px; padding: 8px 20px; font-weight: 600; background: #FFF1E6; color: #8B4513; transition: all 0.2s; }
+        .chip.active { background: #8B4513; color: white; }
+        .products-section { padding: 20px 0 60px; max-width: 1100px; margin: 0 auto; }
+        .product-card { background: white; border: none; border-radius: 25px; padding: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.08); transition: transform 0.2s; height: 100%; }
+        .product-card:hover { transform: translateY(-5px); }
+        .product-image { width: 80px; height: 80px; border-radius: 20px; display: flex; align-items: center; justify-content: center; font-size: 2.5rem; background: #FFE5D9; margin-bottom: 15px; }
+        .product-title { font-size: 1.1rem; font-weight: 700; margin-bottom: 5px; }
+        .product-desc { color: #6B4F4F; font-size: 0.9rem; min-height: 40px; }
+        .product-price { font-size: 1.2rem; font-weight: 700; color: #8B4513; }
+        .badge-soft { border-radius: 20px; padding: 3px 12px; font-size: 0.75rem; font-weight: 600; }
         .badge-hot { background: #FFE8D6; color: #B45309; }
         .badge-new { background: #DCFCE7; color: #166534; }
         .badge-sale { background: #FEE2E2; color: #B91C1C; }
-        .action-btn {
-            border: none;
-            border-radius: 25px;
-            padding: 8px 15px;
-            font-weight: 600;
-            background: #431407;
-            color: white;
-            display: inline-flex;
-            align-items: center;
-            gap: 5px;
-        }
-        .rating {
-            color: #FBBF24;
-            font-weight: 600;
-            font-size: 0.9rem;
-        }
-        .status-pill {
-            position: absolute;
-            top: 20px;
-            right: 20px;
-        }
-        /* 1. Mở rộng chiều ngang của Header ra 96% màn hình (thay vì giới hạn ở giữa) */
-        .navbar-custom .container {
-            max-width: 96% !important; 
-        }
-
-        /* 2. Đảm bảo Logo và tên thương hiệu luôn nằm trên 1 dòng, không bị rớt chữ */
-        .navbar-brand-custom {
-            white-space: nowrap; 
-            flex-shrink: 0; /* Không cho phép logo bị co lại */
-        }
-
-        /* 3. Đảm bảo các link menu không bị xuống dòng */
-        .nav-link-custom {
-            white-space: nowrap;
-        }
+        .action-btn { border: none; border-radius: 25px; padding: 8px 15px; font-weight: 600; background: #431407; color: white; display: inline-flex; align-items: center; gap: 5px; }
+        .rating { color: #FBBF24; font-weight: 600; font-size: 0.9rem; }
+        .status-pill { position: absolute; top: 20px; right: 20px; }
     </style>
 </head>
 <body>
+    <!-- Navbar -->
     <nav class="navbar navbar-expand-lg navbar-custom sticky-top">
         <div class="container">
             <a class="navbar-brand-custom" href="/">
@@ -229,44 +54,24 @@
                     <div class="tagline">Cà phê & Đồ ngon mỗi ngày</div>
                 </div>
             </a>
-
             <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
                 <span class="navbar-toggler-icon"></span>
             </button>
-
             <div class="collapse navbar-collapse" id="navbarNav">
                 <div class="navbar-nav mx-auto">
-                    <a class="nav-link nav-link-custom" href="/">
-                        <i class="bi bi-house-door"></i> Trang chủ
-                    </a>
-                    
-                    <a class="nav-link nav-link-custom active" href="/products">
-                        <i class="bi bi-book"></i> Thực đơn
-                    </a>
-                    
-                    <a class="nav-link nav-link-custom" href="/branches">
-                        <i class="bi bi-building"></i> Chi nhánh
-                    </a>
-                    
-                    <a class="nav-link nav-link-custom" href="/deals">
-                        <i class="bi bi-gift"></i> Ưu đãi
-                    </a>
-                    
-                    <a class="nav-link nav-link-custom" href="/cart">
-                        <i class="bi bi-cart3"></i> Giỏ hàng
-                    </a>
-                    
-                    <a class="nav-link nav-link-custom" href="/about">
-                        <i class="bi bi-info-circle"></i> Về chúng tôi
-                    </a>
+                    <a class="nav-link nav-link-custom" href="/"> <i class="bi bi-house-door"></i> Trang chủ </a>
+                    <a class="nav-link nav-link-custom active" href="/products"> <i class="bi bi-book"></i> Thực đơn </a>
+                    <a class="nav-link nav-link-custom" href="/branches"> <i class="bi bi-building"></i> Chi nhánh </a>
+                    <a class="nav-link nav-link-custom" href="/deals"> <i class="bi bi-gift"></i> Ưu đãi </a>
+                    <a class="nav-link nav-link-custom" href="/cart"> <i class="bi bi-cart3"></i> Giỏ hàng </a>
+                    <a class="nav-link nav-link-custom" href="/about"> <i class="bi bi-info-circle"></i> Về chúng tôi </a>
                 </div>
-                
-                <div class="auth-actions">
-                    </div>
+                <div class="auth-actions"></div>
             </div>
         </div>
     </nav>
 
+    <!-- Hero Section -->
     <section class="menu-hero">
         <h1>Brew & Bite có gì cho bạn?</h1>
         <p>Khám phá hơn 60+ món ngon đang chờ bạn!</p>
@@ -274,8 +79,15 @@
             <i class="bi bi-search"></i>
             <input id="searchInput" type="text" placeholder="Tìm món bạn yêu thích..." oninput="applyFilters()">
         </div>
+        <div class="container mt-3 text-center">
+            <span class="badge bg-white text-dark border px-3 py-2 rounded-pill shadow-sm">
+                <i class="bi bi-geo-alt-fill text-danger"></i> Đang xem tại: 
+                <strong id="menuBranchName" class="text-primary">Toàn hệ thống</strong>
+            </span>
+        </div>
     </section>
 
+    <!-- Filters -->
     <div class="filter-bar">
         <button class="chip active" data-category="all" onclick="filterByCategory(this)">Tất cả</button>
         <button class="chip" data-category="coffee" onclick="filterByCategory(this)">☕ Cà phê</button>
@@ -285,48 +97,71 @@
         <button class="chip" data-category="dessert" onclick="filterByCategory(this)">🍰 Bánh ngọt</button>
     </div>
 
+    <!-- Product Grid -->
     <section class="products-section container">
-        <div class="row g-4" id="productGrid">
-        </div>
+        <div class="row g-4" id="productGrid"></div>
         <p class="text-center text-muted mt-4" id="resultCount">Đang tải...</p>
     </section>
 
-    <script src="/js/session.js"></script>
+    <!-- Modal Chọn Chi nhánh (Quan trọng để addToCart hoạt động) -->
+    <div class="modal fade" id="branchModal" tabindex="-1" data-bs-backdrop="static" data-bs-keyboard="false">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow-lg" style="border-radius: 20px;">
+                <div class="modal-header border-0 bg-warning-subtle" style="border-radius: 20px 20px 0 0;">
+                    <h5 class="modal-title fw-bold" style="color: #8B4513;">
+                        <i class="bi bi-shop"></i> Chọn Chi nhánh gần bạn
+                    </h5>
+                </div>
+                <div class="modal-body p-4">
+                    <p class="text-muted small mb-3">Vui lòng chọn chi nhánh để chúng tôi phục vụ menu chính xác nhất.</p>
+                    <div id="branchListModal" class="d-grid gap-2">
+                        <div class="text-center py-3"><div class="spinner-border text-warning"></div></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     <script src="/js/auth-ui.js"></script>
+    <script src="/js/session.js"></script>
+    <script src="/js/cart.js"></script>
+
     <script>
         let allProducts = [];
         let filteredProducts = [];
         let currentCategory = 'all';
 
-        const categoryKeywords = {
-            coffee: [
-                'cafe', 'cà phê', 'coffee', 'americano', 'cappuccino',
-                'espresso', 'mocha', 'macchiato', 'bạc xỉu', 
-                'phin', 'nâu', 'đen', 'cold brew', 'robusta', 'arabica'
-            ],
-            tea: [
-                'tea', 'oolong', 'sen', 'lài', 'cam', 'xả', 
-                'hoa cúc', 'đào', 'vải', 'nhãn', 'chanh', 'tắc'
-            ],
-            juice: [
-                'đá xay', 'smoothie', 'sinh tố', 'nước ép', 'juice', 
-                'crush', 'ice blended', 'chanh tuyết', 'táo', 'dưa hấu'
-            ],
-            milk: [
-                'trà sữa', 'milk', 'yogurt', 'sữa chua', 'chocolate', 
-                'cacao', 'kem', 'đánh ngọt', 'trân châu', 'matcha latte', 'khoai môn latte'
-            ],
-            dessert: [
-                'bánh', 'cake', 'muffin', 'croissant', 'tiramisu', 
-                'cookie', 'ngọt', 'snack', 'ăn nhẹ', 'mousse', 'toast'
-            ]
-        };
-
         async function fetchProducts() {
             try {
-                const res = await fetch('/api/products');
+                // Lấy branch_id từ LocalStorage (được quản lý bởi cart.js)
+                const branchId = localStorage.getItem('selected_branch_id');
+                const branchName = localStorage.getItem('selected_branch_name');
+                const branchLabel = document.getElementById('menuBranchName');
+
+                if (branchLabel) {
+                    if (branchId) {
+                        branchLabel.textContent = branchName;
+                        branchLabel.className = 'text-primary fw-bold';
+                    } else {
+                        branchLabel.textContent = 'Toàn hệ thống';
+                        branchLabel.className = 'text-muted';
+                    }
+                }
+                let url = '/api/products';
+                // [QUAN TRỌNG] Kiểm tra kỹ branchId có tồn tại không trước khi gửi
+                if (branchId && branchId !== 'null' && branchId !== 'undefined') {
+                    url += `?branch_id=${branchId}`;
+                }
+
+                console.log('Fetching URL:', url);
+
+                const res = await fetch(url);
                 const data = await res.json();
+                
                 if (!data.success) throw new Error(data.message || 'Không tải được dữ liệu');
+                
                 allProducts = data.data || [];
                 applyFilters();
             } catch (err) {
@@ -345,20 +180,15 @@
             const searchValue = document.getElementById('searchInput').value.trim().toLowerCase();
             
             filteredProducts = allProducts.filter(p => {
-                // [SỬA] Đổi p.Name thành p.Product_Name (khớp với Stored Procedure)
                 const name = (p.Product_Name || p.Name || '').toLowerCase();
-                
                 const desc = (p.Description || '').toLowerCase();
                 
-                // Logic tìm kiếm
                 const matchesSearch = !searchValue || name.includes(searchValue) || desc.includes(searchValue);
-
                 if (currentCategory === 'all') return matchesSearch;
 
-                // Logic category
+                // Dùng biến categoryKeywords từ file cart.js
                 const keywords = categoryKeywords[currentCategory] || [];
                 const matchesCategory = keywords.some(keyword => name.includes(keyword));
-                
                 return matchesSearch && matchesCategory;
             });
             renderProducts();
@@ -379,21 +209,33 @@
         }
 
         function createCard(p) {
-            // [SỬA] Mapping đúng tên cột từ SQL trả về
             const pID = p.Product_ID;
-            
-            // QUAN TRỌNG: Cột trong SP là Product_Name
             const pName = p.Product_Name || p.Name || 'Sản phẩm'; 
-            
             const pDesc = p.Description || 'Hương vị tuyệt vời';
             const pPrice = p.Base_price;
             const pStatus = p.Status; 
 
+            // Dùng hàm từ cart.js
             const priceFormatted = formatCurrency(pPrice || 0);
-            const badge = getBadge(pStatus);
-            
-            // Truyền đúng tên món vào để lấy icon
             const icon = getIcon(pName); 
+            const badge = getBadge(pStatus);
+            const pStock = p.Stock_Quantity;
+
+            let actionBtnHtml = '';
+            let stockLabel = '';
+
+            if (pStock === null || pStock === undefined) {
+                actionBtnHtml = `<button class="action-btn" onclick="addToCart(${p.Product_ID})"><i class="bi bi-bag"></i> Đặt món</button>`;
+            } else {
+                // Đã chọn chi nhánh -> Hiện tồn kho
+                if (pStock > 0) {
+                    stockLabel = `<div class="text-success small mb-2"><i class="bi bi-box-seam"></i> Còn lại: ${pStock}</div>`;
+                    actionBtnHtml = `<button class="action-btn" onclick="addToCart(${p.Product_ID}, this)"><i class="bi bi-bag"></i> Đặt món</button>`;
+                } else {
+                    stockLabel = `<div class="text-danger small mb-2"><i class="bi bi-x-circle"></i> Hết hàng</div>`;
+                    actionBtnHtml = `<button class="action-btn bg-secondary border-secondary" disabled>Hết hàng</button>`;
+                }
+            }
 
             return `
                 <div class="col-sm-6 col-lg-4">
@@ -402,12 +244,14 @@
                         <div class="product-image">${icon}</div>
                         <div class="product-title">${pName}</div>
                         <p class="product-desc">${pDesc}</p>
+                        ${stockLabel}
                         <div class="d-flex justify-content-between align-items-center mt-3">
                             <div>
                                 <div class="product-price">${priceFormatted}</div>
                                 <div class="rating"><i class="bi bi-star-fill"></i> 5.0</div>
                             </div>
-                            <button class="action-btn" onclick="orderProduct(this, ${pID})">
+                            <!-- Gọi hàm addToCart từ cart.js -->
+                            <button class="action-btn" onclick="addToCart(${pID})">
                                 <i class="bi bi-bag"></i> Đặt món
                             </button>
                         </div>
@@ -416,96 +260,25 @@
             `;
         }
 
-        function getIcon(productName) {
-            const name = (productName || '').toLowerCase();
-            // ... (giữ nguyên logic map icon) ...
-            // Copy lại logic map cũ hoặc tham chiếu từ cart.js
-            const iconMap = {
-                coffee: '☕', tea: '🍵', juice: '🍹', milk: '🧋', dessert: '🍰'
-            };
-            for (const [category, keywords] of Object.entries(categoryKeywords)) {
-                if (keywords.some(keyword => name.includes(keyword))) {
-                    return iconMap[category];
-                }
-            }
-            return '🍽️'; 
-        }
-
         function getBadge(status) {
             switch ((status || '').toLowerCase()) {
                 case 'available':
+                case 'đang bán':
                     return { text: 'Mới', class: 'badge-new' };
                 case 'out_of_stock':
+                case 'hết hàng':
                     return { text: 'Hết hàng', class: 'badge-sale' };
                 case 'discontinued':
+                case 'ngừng kinh doanh':
                     return { text: 'Sắp dừng', class: 'badge-hot' };
                 default:
                     return null;
             }
         }
 
-        function getCurrentUser() {
-            const raw = localStorage.getItem('brew_user');
-            if (!raw) return null;
-            try {
-                return JSON.parse(raw);
-            } catch (err) {
-                console.warn('Không đọc được brew_user:', err);
-                return null;
-            }
-        }
-
-        async function orderProduct(button, productId) {
-            if (!productId) {
-                return alert('Không xác định được sản phẩm.');
-            }
-
-            const user = getCurrentUser();
-            const customerId = user?.customer_id;
-
-            if (!customerId) {
-                const goLogin = confirm('Bạn cần đăng nhập để đặt món. Đi tới trang đăng nhập?');
-                if (goLogin) window.location.href = '/login';
-                return;
-            }
-
-            const originalText = button?.innerHTML;
-            if (button) {
-                button.disabled = true;
-                button.innerHTML = `<span class="spinner-border spinner-border-sm"></span>`;
-            }
-
-            try {
-                const res = await fetch('/api/cart/items', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        customer_id: customerId,
-                        product_id: productId,
-                        quantity: 1
-                    })
-                });
-
-                const data = await res.json();
-                if (!data.success) throw new Error(data.message || 'Không thể đặt món');
-
-                alert('Đã thêm vào giỏ hàng!');
-            } catch (err) {
-                alert(err.message || 'Có lỗi trong quá trình đặt món.');
-            } finally {
-                if (button) {
-                    button.disabled = false;
-                    button.innerHTML = originalText || '<i class="bi bi-bag"></i> Đặt món';
-                }
-            }
-        }
-
-        function formatCurrency(amount) {
-            return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(amount);
-        }
-
-        window.onload = fetchProducts;
+        document.addEventListener('DOMContentLoaded', () => {
+            fetchProducts();
+        });
     </script>
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
 </body>
 </html>

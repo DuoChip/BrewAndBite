@@ -75,6 +75,14 @@
         .navbar-brand-custom:hover {
             color: #6C3A1F !important;
         }
+
+        .navbar-brand-custom .tagline {
+            font-size: 0.85rem;
+            color: #999;
+            font-weight: normal;
+            display: block;
+            margin-top: -5px;
+        }
         .navbar-brand-custom img { 
             height: 50px; /* Kích thước logo chuẩn */
             width: auto; 
@@ -270,6 +278,11 @@
                                 <label class="form-label fw-bold">Giá cơ bản (VNĐ) <span class="text-danger">*</span></label>
                                 <input type="number" class="form-control" id="basePrice" name="base_price" 
                                     step="1000" min="0" placeholder="0" required>
+                            </div>
+
+                            <div class="col-md-6 mb-4">
+                                <label class="form-label fw-bold">Số lượng</label>
+                                <input type="number" class="form-control" id="productStock" name="stock" placeholder="100" min="0">
                             </div>
 
                             <div class="col-md-6 mb-4">

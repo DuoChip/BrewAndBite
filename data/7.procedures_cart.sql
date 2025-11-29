@@ -17,135 +17,128 @@ BEGIN
     SET NOCOUNT ON;
 
     IF @customer_id IS NULL OR @customer_id <= 0
-        THROW 51000, N'customer_id không hợp lệ', 1;
+        THROW 51000, N'Customer_ID không hợp lệ', 1;
 
     DECLARE @cart_id INT;
 
-    -- Tìm giỏ hàng "placed" hiện tại
-    SELECT TOP 1 @cart_id = order_id
+    -- Tìm giỏ hàng "đã đặt" hiện tại
+    SELECT TOP 1 @cart_id = Order_ID
     FROM dbo.[Order]
-    WHERE customer_id = @customer_id 
-      AND status = 'placed'
-      AND total_base_price = 0
-    ORDER BY order_id DESC;
+    WHERE Place_Customer_ID = @customer_id 
+      AND Status = N'trong giỏ'
+    ORDER BY Order_ID DESC;
 
-    -- Nếu chưa có thì tạo mới
-    IF @cart_id IS NULL
-    BEGIN
-        INSERT INTO dbo.[Order](order_time, customer_id, total_base_price, status)
-        VALUES (SYSUTCDATETIME(), @customer_id, 0, 'placed');
-
-        SET @cart_id = SCOPE_IDENTITY();
-    END
-
-    -- Trả về danh sách item trong giỏ
+    -- Trả về danh sách item
     SELECT 
-        o.order_id,
-        od.product_id,
-        od.branch_id,
-        CONCAT(o.order_id, '-', od.product_id, '-', od.branch_id) AS item_key,
-        p.name,
-        p.description,
-        od.quantity,
-        od.unit_price,
-        CAST(od.quantity * od.unit_price AS DECIMAL(18,2)) AS line_total
-    FROM dbo.Include od
-    JOIN dbo.[Order] o ON od.order_id = o.order_id
-    JOIN dbo.Product p ON od.product_id = p.product_id
-    WHERE o.order_id = @cart_id
-    ORDER BY od.product_id;
+        o.Order_ID AS order_id,
+        i.Product_ID AS product_id,
+        o.Branch_ID AS branch_id,
+        CONCAT(o.Order_ID, '-', i.Product_ID, '-', o.Branch_ID) AS item_key,
+        p.Name AS name,
+        p.Description AS description,
+        i.Quantity AS quantity,
+        p.Base_price AS unit_price,
+        CAST(i.Quantity * p.Base_price AS DECIMAL(18,2)) AS line_total
+    FROM dbo.Include i
+    JOIN dbo.[Order] o ON i.Order_ID = o.Order_ID
+    JOIN dbo.Product p ON i.Product_ID = p.Product_ID
+    WHERE o.Order_ID = @cart_id
+    ORDER BY i.Product_ID;
 END
 GO
-
-
 
 /*============================================================
   2. sp_Cart_AddItem
 ============================================================*/
-USE BrewAndBite;
+IF OBJECT_ID('dbo.sp_Cart_AddItem', 'P') IS NOT NULL
+    DROP PROCEDURE dbo.sp_Cart_AddItem;
 GO
 
-ALTER PROCEDURE dbo.sp_Cart_AddItem
+CREATE PROCEDURE dbo.sp_Cart_AddItem
 (
     @customer_id INT,
     @product_id INT,
     @quantity INT,
-    @branch_id INT = NULL
+    @branch_id INT
 )
 AS
 BEGIN
     SET NOCOUNT ON;
 
-    IF @customer_id <= 0 OR @product_id <= 0 OR @quantity <= 0
-        THROW 51000, N'Tham số không hợp lệ', 1;
+    IF @customer_id <= 0 OR @product_id <= 0 OR @quantity <= 0 OR @branch_id <= 0
+        THROW 51000, N'Tham số không hợp lệ. Vui lòng chọn chi nhánh.', 1;
 
-    DECLARE 
-        @cart_id INT,
-        @unit_price DECIMAL(10,2),
-        @target_branch INT = @branch_id;
+    DECLARE @cart_id INT;
+    DECLARE @current_branch_id INT;
 
-    -- [SỬA LẠI ĐOẠN NÀY]
-    -- Cho phép trạng thái là 'available' HOẶC 'Đang bán' HOẶC 'Available'
-    SELECT @unit_price = Base_price
-    FROM dbo.Product
-    WHERE Product_ID = @product_id 
-      AND (Status = 'available' OR Status = N'Đang bán' OR Status = 'Available');
-
-    IF @unit_price IS NULL
-        THROW 51001, N'Sản phẩm không tồn tại hoặc đã ngừng kinh doanh', 1;
-
-    -- Nếu không truyền branch -> chọn chi nhánh đầu tiên
-    IF @target_branch IS NULL
+    -- 1. Kiểm tra Sản phẩm (tiếng Việt)
+    IF NOT EXISTS (
+        SELECT 1 FROM dbo.Product 
+        WHERE Product_ID = @product_id 
+          AND (Status = N'Đang bán' OR Status = 'available')
+    )
     BEGIN
-        SELECT TOP 1 @target_branch = Branch_ID
-        FROM dbo.Branch
-        WHERE Status = N'mở cửa' OR Status = 'open' -- Fix thêm chỗ này cho chắc
-        ORDER BY Branch_ID;
-
-        IF @target_branch IS NULL
-            THROW 51002, N'Không tìm thấy chi nhánh hợp lệ', 1;
+        THROW 51001, N'Sản phẩm này hiện không có sẵn hoặc đã ngừng kinh doanh.', 1;
     END
 
-    -- Tìm hoặc tạo giỏ hàng (giữ nguyên logic cũ)
-    SELECT TOP 1 @cart_id = Order_ID
+    -- 2. Kiểm tra tồn kho tại Chi nhánh
+    IF NOT EXISTS (
+        SELECT 1 FROM dbo.Offer
+        WHERE Product_ID = @product_id 
+          AND Branch_ID = @branch_id
+          AND Stock_Quantity >= @quantity
+    )
+    BEGIN
+        THROW 51002, N'Sản phẩm đã hết hàng tại chi nhánh này.', 1;
+    END
+
+    -- 3. Tìm giỏ hàng hiện tại
+    SELECT TOP 1 
+        @cart_id = Order_ID,
+        @current_branch_id = Branch_ID
     FROM dbo.[Order]
-    WHERE Customer_ID = @customer_id 
-      AND (Status = 'placed' OR Status = N'đã đặt') -- Fix thêm tiếng Việt
-      AND Total_base_price = 0
+    WHERE Place_Customer_ID = @customer_id 
+      AND Status = N'trong giỏ'
     ORDER BY Order_ID DESC;
 
+    -- 4. Xử lý tạo mới hoặc kiểm tra chi nhánh
     IF @cart_id IS NULL
     BEGIN
-        INSERT INTO dbo.[Order](Order_time, Customer_ID, Total_base_price, Status)
-        VALUES (SYSUTCDATETIME(), @customer_id, 0, N'đã đặt'); -- Tạo đơn mới trạng thái 'đã đặt'
+        INSERT INTO dbo.[Order](Order_time, Place_Customer_ID, Status, Branch_ID)
+        VALUES (SYSUTCDATETIME(), @customer_id, N'trong giỏ', @branch_id);
 
         SET @cart_id = SCOPE_IDENTITY();
     END
+    ELSE
+    BEGIN
+        IF @current_branch_id IS NOT NULL AND @current_branch_id <> @branch_id
+        BEGIN
+            THROW 51005, N'Giỏ hàng đang chứa món của chi nhánh khác. Vui lòng thanh toán hoặc xóa giỏ cũ trước.', 1;
+        END
+        
+        IF @current_branch_id IS NULL
+        BEGIN
+            UPDATE dbo.[Order] SET Branch_ID = @branch_id WHERE Order_ID = @cart_id;
+        END
+    END
 
-    -- Nếu món đã tồn tại → cập nhật số lượng
+    -- 5. Upsert vào bảng Include
     IF EXISTS (
-        SELECT 1 
-        FROM dbo.Include
-        WHERE Order_ID = @cart_id
-          AND Product_ID = @product_id
-          AND Branch_ID = @target_branch
+        SELECT 1 FROM dbo.Include
+        WHERE Order_ID = @cart_id AND Product_ID = @product_id
     )
     BEGIN
         UPDATE dbo.Include
         SET Quantity = Quantity + @quantity
-        WHERE Order_ID = @cart_id
-          AND Product_ID = @product_id
-          AND Branch_ID = @target_branch;
+        WHERE Order_ID = @cart_id AND Product_ID = @product_id;
     END
     ELSE
     BEGIN
-        INSERT INTO dbo.Include(Order_ID, Product_ID, Branch_ID, Quantity, Unit_price)
-        VALUES (@cart_id, @product_id, @target_branch, @quantity, @unit_price);
+        INSERT INTO dbo.Include(Order_ID, Product_ID, Quantity)
+        VALUES (@cart_id, @product_id, @quantity);
     END
 END
 GO
-
-
 
 /*============================================================
   3. sp_Cart_UpdateItem
@@ -158,43 +151,34 @@ CREATE PROCEDURE dbo.sp_Cart_UpdateItem
 (
     @order_id INT,
     @product_id INT,
-    @branch_id INT,
+    @branch_id INT, 
     @quantity INT
 )
 AS
 BEGIN
     SET NOCOUNT ON;
 
-    IF @order_id <= 0 OR @product_id <= 0 OR @branch_id <= 0 OR @quantity < 0
+    IF @order_id <= 0 OR @product_id <= 0 OR @quantity < 0
         THROW 51000, N'Tham số không hợp lệ', 1;
 
-    -- Nếu quantity = 0 → xoá item
+    -- Xóa món
     IF @quantity = 0
     BEGIN
         DELETE FROM dbo.Include
-        WHERE order_id = @order_id
-          AND product_id = @product_id
-          AND branch_id = @branch_id;
-
-        IF @@ROWCOUNT = 0
-            THROW 51003, N'Không tìm thấy sản phẩm trong giỏ hàng', 1;
-
+        WHERE Order_ID = @order_id AND Product_ID = @product_id;
+        
         RETURN;
     END
 
     -- Cập nhật số lượng
     UPDATE dbo.Include
-    SET quantity = @quantity
-    WHERE order_id = @order_id
-      AND product_id = @product_id
-      AND branch_id = @branch_id;
+    SET Quantity = @quantity
+    WHERE Order_ID = @order_id AND Product_ID = @product_id;
 
     IF @@ROWCOUNT = 0
-        THROW 51003, N'Không tìm thấy sản phẩm trong giỏ hàng', 1;
+        THROW 51003, N'Không tìm thấy sản phẩm trong giỏ hàng để cập nhật', 1;
 END
 GO
-
-
 
 /*============================================================
   4. sp_Cart_RemoveItem
@@ -207,21 +191,45 @@ CREATE PROCEDURE dbo.sp_Cart_RemoveItem
 (
     @order_id INT,
     @product_id INT,
-    @branch_id INT
+    @branch_id INT 
 )
 AS
 BEGIN
     SET NOCOUNT ON;
 
-    IF @order_id <= 0 OR @product_id <= 0 OR @branch_id <= 0
+    IF @order_id <= 0 OR @product_id <= 0
         THROW 51000, N'Tham số không hợp lệ', 1;
 
     DELETE FROM dbo.Include
-    WHERE order_id = @order_id
-      AND product_id = @product_id
-      AND branch_id = @branch_id;
+    WHERE Order_ID = @order_id AND Product_ID = @product_id;
 
     IF @@ROWCOUNT = 0
-        THROW 51003, N'Không tìm thấy sản phẩm trong giỏ hàng', 1;
+        THROW 51003, N'Không tìm thấy sản phẩm trong giỏ hàng để xóa', 1;
+END
+GO
+
+/*============================================================
+  5. sp_Checkout_Order 
+  Thủ tục Chốt đơn (Checkout)
+  Chuyển trạng thái từ 'trong giỏ' -> 'đã đặt'
+============================================================*/
+CREATE OR ALTER PROCEDURE dbo.sp_Checkout_Order
+    @order_id INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    IF NOT EXISTS (SELECT 1 FROM dbo.[Order] WHERE Order_ID = @order_id AND Status = N'trong giỏ')
+    BEGIN
+        THROW 51009, N'Đơn hàng không tồn tại hoặc đã được đặt trước đó.', 1;
+    END
+
+    -- Cập nhật trạng thái và thời gian đặt hàng chính xác
+    UPDATE dbo.[Order]
+    SET Status = N'đã đặt', -- Chuyển sang trạng thái chính thức
+        Order_time = SYSUTCDATETIME()
+    WHERE Order_ID = @order_id;
+
+    SELECT N'Đặt hàng thành công!' AS message;
 END
 GO

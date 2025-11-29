@@ -88,20 +88,14 @@ function showAlert(type, msg) {
         }
 
         tbody.innerHTML = products.map(p => {
-            // [SỬA] Mapping đúng tên cột từ SQL (Product_Name, Base_price, Status, Product_ID)
             const pID = p.Product_ID;
-            
-            // Tên cột trong SP là Product_Name (không phải name)
             const pName = p.Product_Name || p.Name || 'Sản phẩm';
-            
             const pDesc = p.Description || '';
             const pPrice = p.Base_price || 0;
             const pStatus = p.Status;
 
             let badgeClass = 'badge-discontinued';
-            let statusText = pStatus;
 
-            // Logic hiển thị trạng thái (giữ nguyên hoặc chỉnh lại cho khớp với tiếng Việt trong DB)
             if(pStatus === 'Đang bán') { 
                 badgeClass = 'badge-available'; 
             } else if(pStatus === 'Hết hàng') { 
@@ -150,7 +144,8 @@ function showAlert(type, msg) {
             base_price: parseFloat(document.getElementById('basePrice').value),
             status: document.getElementById('productStatus').value,
             user_id: currentUser.id,
-            branch_list: branchListStr
+            branch_list: branchListStr,
+            stock: document.getElementById('productStock').value 
         };
 
         const btnSubmit = document.getElementById('btnSubmit');
@@ -198,50 +193,80 @@ function showAlert(type, msg) {
     }
 
     // 4. Các hàm Global
-    window.editProduct = async function(id) {
-        // Tìm trong mảng allProducts (dùng Product_ID)
-        const product = allProducts.find(p => p.Product_ID === id);
-        if (!product) return;
+     window.editProduct = async function(id) {
+        try {
+            // [MỚI] Gọi API để lấy thông tin chi tiết mới nhất từ Server
+            // Thay vì tìm trong mảng allProducts cũ
+            const res = await fetch(`/api/products/${id}`);
+            const data = await res.json();
 
-        document.getElementById('productId').value = product.Product_ID;
-        
-        // [SỬA LỖI UNDEFINED Ở ĐÂY]
-        // Ưu tiên lấy cột Product_Name hoặc Name (từ SQL), phòng hờ lấy name thường
-        document.getElementById('productName').value = product.Product_Name || product.Name || product.product_name || product.name || '';
-        
-        document.getElementById('productDescription').value = product.Description || '';
-        document.getElementById('basePrice').value = product.Base_price || 0;
-        
-        // Map status từ Tiếng Việt (DB) sang value của Select Box (Tiếng Anh)
-        let selectVal = 'available';
-        const statusLower = product.Status;
-        
-        if(statusLower === 'hết hàng') {
-            selectVal = 'out_of_stock';
-        } else if(statusLower === 'ngừng kinh doanh') {
-            selectVal = 'discontinued';
+            if (!data.success || !data.data) {
+                alert('Không tìm thấy thông tin sản phẩm');
+                return;
+            }
+
+            const product = data.data;
+
+            // Fill dữ liệu vào form
+            document.getElementById('productId').value = product.Product_ID;
+            
+            // Map đúng tên cột (Ưu tiên dữ liệu từ API)
+            document.getElementById('productName').value = product.Product_Name || product.Name || '';
+            document.getElementById('productDescription').value = product.Description || '';
+            document.getElementById('basePrice').value = product.Base_price || 0;
+
+            // Xử lý hiển thị Stock (Nếu API trả về, còn không thì để trống để nhập mới)
+            // Lưu ý: API GET /:id hiện tại chỉ select bảng Product nên có thể chưa có Stock
+            // Ta có thể lấy tạm từ allProducts danh sách bên ngoài để hiển thị tham khảo
+            const cachedProduct = allProducts.find(p => p.Product_ID === id);
+            const currentStock = (product.Stock_Quantity !== undefined) 
+                     ? product.Stock_Quantity 
+                     : ((cachedProduct && cachedProduct.Stock_Quantity) ? cachedProduct.Stock_Quantity : 0);
+            
+            const stockInput = document.getElementById('productStock');
+            stockInput.value = currentStock; // [FIX]: Gán thẳng giá trị vào value
+            stockInput.placeholder = `Tổng kho: ${currentStock}`; 
+            
+            // document.getElementById('productStock').value = ''; 
+            // document.getElementById('productStock').placeholder = `Tổng kho hiện tại: ~${currentStock}`;
+
+            // Map status từ Tiếng Việt (DB) sang value của Select Box (Tiếng Anh)
+            let selectVal = 'available';
+            const statusText = (product.Status || '').toLowerCase(); // Chuyển về chữ thường để so sánh
+            
+            if (statusText === 'hết hàng' || statusText === 'out_of_stock') {
+                selectVal = 'out_of_stock';
+            } else if (statusText.includes('ngừng') || statusText === 'discontinued') {
+                selectVal = 'discontinued';
+            }
+            
+            document.getElementById('productStatus').value = selectVal;
+
+            // Reset Branch (Mặc định chọn tất cả khi sửa)
+            document.getElementById('checkAllBranches').checked = true;
+            const checkboxes = document.querySelectorAll('.branch-option');
+            checkboxes.forEach(cb => { 
+                cb.checked = true; 
+                cb.disabled = true; 
+            });
+
+            // Chuyển trạng thái Form sang Edit
+            isEditing = true;
+            document.getElementById('formTitle').innerHTML = `<i class="bi bi-pencil-square"></i> Cập nhật Sản phẩm #${id}`;
+            
+            const btn = document.getElementById('btnSubmit');
+            btn.innerHTML = `<i class="bi bi-save"></i> Cập nhật`;
+            btn.className = 'btn btn-warning text-dark fw-bold'; // Đổi màu nút
+            
+            document.getElementById('btnCancel').style.display = 'inline-block';
+            
+            // Cuộn lên đầu trang
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+
+        } catch (err) {
+            console.error(err);
+            alert('Lỗi khi tải thông tin sản phẩm');
         }
-        // Mặc định là 'available' nếu trạng thái là 'Đang bán' hoặc 'Có sẵn'
-        
-        document.getElementById('productStatus').value = selectVal;
-
-        // Reset Branch (Giả lập ALL vì logic lấy chi nhánh riêng cho từng sp khá phức tạp cho BTL)
-        document.getElementById('checkAllBranches').checked = true;
-        const checkboxes = document.querySelectorAll('.branch-option');
-        checkboxes.forEach(cb => { 
-            cb.checked = true; 
-            cb.disabled = true; 
-        });
-
-        isEditing = true;
-        document.getElementById('formTitle').innerHTML = `<i class="bi bi-pencil-square"></i> Cập nhật Sản phẩm #${id}`;
-        const btn = document.getElementById('btnSubmit');
-        btn.innerHTML = `<i class="bi bi-save"></i> Cập nhật`;
-        btn.className = 'btn btn-warning text-dark fw-bold';
-        document.getElementById('btnCancel').style.display = 'inline-block';
-        
-        // Cuộn lên đầu trang để user thấy form
-        window.scrollTo({ top: 0, behavior: 'smooth' });
     };
 
     window.deleteProduct = async function(id, name) {

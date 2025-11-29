@@ -208,6 +208,38 @@
         .nav-link-custom {
             white-space: nowrap;
         }
+
+        #toast-container {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 2000;
+        }
+
+        .toast {
+            opacity: 0;
+            padding: 12px 18px;
+            margin-bottom: 10px;
+            border-radius: 6px;
+            background: #333;
+            color: #fff;
+            transition: opacity 0.3s ease, transform 0.3s ease;
+            transform: translateY(-10px);
+        }
+
+        .toast.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .toast.success { background: #28a745; }
+        .toast.error   { background: #dc3545; }
+        .toast.info    { background: #17a2b8; }
+
+        #branchModal .btn-outline-dark:hover {
+            background-color: #f0f0f0 !important;
+            color: #000 !important;
+        }
     </style>
 </head>
 <body>
@@ -264,6 +296,15 @@
     </section>
 
     <section class="cart-card">
+        <div class="d-flex justify-content-between align-items-center bg-light p-3 rounded-3 mb-3">
+            <div>
+                <small class="text-muted">Đang đặt tại:</small><br>
+                <strong id="cartBranchName" class="text-danger">Chưa chọn chi nhánh</strong>
+            </div>
+            <button class="btn btn-sm btn-outline-secondary rounded-pill" onclick="changeBranch()">
+                <i class="bi bi-arrow-repeat"></i> Đổi
+            </button>
+        </div>
         <div class="cart-header">
             <div>
                 <h5 class="mb-1">Sản phẩm đã chọn</h5>
@@ -299,6 +340,41 @@
             <div class="row g-4" id="suggestGrid"></div>
         </div>
     </section>
+
+    <!-- Modal Chọn Chi nhánh (Bắt buộc phải có để JS gọi) -->
+    <div class="modal fade" id="branchModal" tabindex="-1" data-bs-backdrop="static" data-bs-keyboard="false">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow-lg" style="border-radius: 24px; background: #FFF9F3;">
+                
+                <!-- Header -->
+                <div class="modal-header border-0" 
+                    style="background: #FFE9D2; border-radius: 24px 24px 0 0;">
+                    <h5 class="modal-title fw-bold" style="color: #6B3A1E; font-size: 1.25rem;">
+                        <i class="bi bi-shop" style="color: #FF8C42;"></i> 
+                        Chọn Chi nhánh gần bạn
+                    </h5>
+                </div>
+
+                <!-- Body -->
+                <div class="modal-body p-4">
+                    <p class="text-muted small mb-3" style="color: #8C6E63 !important;">
+                        Vui lòng chọn chi nhánh để chúng tôi phục vụ menu chính xác nhất.
+                    </p>
+
+                    <div id="branchListModal" class="d-grid gap-2">
+                        <!-- Loader -->
+                        <div class="text-center py-3">
+                            <div class="spinner-border" style="color: #FF8C42;"></div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+
+    <div id="toast-container" class="toast-wrapper"></div>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     <script src="/js/auth-ui.js"></script>

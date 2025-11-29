@@ -2,7 +2,8 @@
 GO
 
 -- =============================================
--- SP_ApplyVoucher - Áp dụng voucher cho đơn hàng
+-- 1. SP_ApplyVoucher
+-- Áp dụng voucher cho đơn hàng
 -- =============================================
 CREATE OR ALTER PROCEDURE dbo.sp_ApplyVoucher
     @order_id INT,
@@ -22,7 +23,7 @@ BEGIN
     IF NOT EXISTS (SELECT 1 FROM dbo.[Order] WHERE Order_ID = @order_id)
         THROW 52002, N'Voucher error: Đơn hàng không tồn tại.', 1;
     
-    -- 3. Tìm thông tin voucher
+    -- 3. Tìm thông tin voucher (Sửa tên cột cho khớp Schema mới)
     DECLARE @voucher_id INT;
     DECLARE @discount_rate DECIMAL(5,2);
     DECLARE @validity_start DATE;
@@ -31,8 +32,8 @@ BEGIN
     SELECT 
         @voucher_id = Voucher_ID,
         @discount_rate = Discount_rate,
-        @validity_start = Validity_start,
-        @validity_end = Validity_end
+        @validity_start = Validity_Start_date, -- [SỬA] Tên cột mới
+        @validity_end = Validity_End_date      -- [SỬA] Tên cột mới
     FROM dbo.Voucher
     WHERE UPPER(LTRIM(RTRIM(Name))) = UPPER(LTRIM(RTRIM(@voucher_code)));
     
@@ -53,29 +54,41 @@ BEGIN
     IF EXISTS (SELECT 1 FROM dbo.[Use] WHERE Order_ID = @order_id)
         THROW 52006, N'Voucher error: Đơn hàng đã có mã giảm giá. Vui lòng xóa mã cũ trước.', 1;
     
-    -- 6. Tính toán số tiền được giảm (Applied_Amount)
-    DECLARE @total_price DECIMAL(12,2);
-    SELECT @total_price = Total_base_price FROM dbo.[Order] WHERE Order_ID = @order_id;
+    -- 6. Tính toán số tiền được giảm
+    -- [SỬA QUAN TRỌNG] Vì bảng Order không còn Total_base_price, phải tính tổng từ Include & Product
+    DECLARE @total_price DECIMAL(12,2) = 0;
+    
+    SELECT @total_price = SUM(i.Quantity * p.Base_price)
+    FROM dbo.Include i
+    JOIN dbo.Product p ON i.Product_ID = p.Product_ID
+    WHERE i.Order_ID = @order_id;
+
+    -- Nếu đơn hàng rỗng
+    IF @total_price IS NULL SET @total_price = 0;
 
     DECLARE @applied_amount DECIMAL(10,2) = 0;
+    
     -- Logic: Giảm theo % (Discount_rate)
     SET @applied_amount = (@total_price * @discount_rate) / 100.0;
 
-    -- 7. Áp dụng voucher (Insert vào bảng [Use])
-    INSERT INTO dbo.[Use] (Order_ID, Voucher_ID, Applied_Amount)
-    VALUES (@order_id, @voucher_id, @applied_amount);
+    -- 7. Áp dụng voucher
+    -- [SỬA] Bảng [Use] mới chỉ có (Order_ID, Voucher_ID), không lưu Applied_Amount
+    INSERT INTO dbo.[Use] (Order_ID, Voucher_ID)
+    VALUES (@order_id, @voucher_id);
     
+    -- Trả về kết quả cho Frontend (Frontend cần biết applied_amount để hiển thị)
     SELECT 
         @voucher_id AS voucher_id,
         @voucher_code AS voucher_code,
         @discount_rate AS discount_rate,
-        @applied_amount AS applied_amount,
+        @applied_amount AS applied_amount, -- Tính on-the-fly trả về
         N'Voucher đã được áp dụng thành công' AS message;
 END;
 GO
 
 -- =============================================
--- SP_RemoveVoucher - Xóa voucher khỏi đơn hàng
+-- 2. SP_RemoveVoucher
+-- Xóa voucher khỏi đơn hàng
 -- =============================================
 CREATE OR ALTER PROCEDURE dbo.sp_RemoveVoucher
     @order_id INT
@@ -99,7 +112,8 @@ END;
 GO
 
 -- =============================================
--- SP_GetVoucherInfo - Lấy thông tin voucher
+-- 3. SP_GetVoucherInfo
+-- Lấy thông tin voucher
 -- =============================================
 CREATE OR ALTER PROCEDURE dbo.sp_GetVoucherInfo
     @voucher_code NVARCHAR(50)
@@ -110,18 +124,19 @@ BEGIN
     IF @voucher_code IS NULL OR LTRIM(RTRIM(@voucher_code)) = ''
         THROW 52020, N'Voucher error: Mã voucher không được để trống.', 1;
     
+    -- [SỬA] Cập nhật tên cột (Condition, Validity_Start_date...)
     SELECT 
         Voucher_ID,
         Name AS Voucher_Code,
         Discount_rate,
-        Condition_text,
-        Validity_start,
-        Validity_end,
+        Condition AS condition_text, -- Alias để khớp frontend cũ
+        Validity_Start_date AS validity_start,
+        Validity_End_date AS validity_end,
         CASE 
-            WHEN Validity_start IS NOT NULL AND Validity_end IS NOT NULL THEN
+            WHEN Validity_Start_date IS NOT NULL AND Validity_End_date IS NOT NULL THEN
                 CASE 
-                    WHEN CAST(GETDATE() AS DATE) < Validity_start THEN N'Chưa có hiệu lực'
-                    WHEN CAST(GETDATE() AS DATE) > Validity_end THEN N'Đã hết hạn'
+                    WHEN CAST(GETDATE() AS DATE) < Validity_Start_date THEN N'Chưa có hiệu lực'
+                    WHEN CAST(GETDATE() AS DATE) > Validity_End_date THEN N'Đã hết hạn'
                     ELSE N'Còn hiệu lực'
                 END
             ELSE N'Còn hiệu lực'

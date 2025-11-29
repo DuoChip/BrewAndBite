@@ -3,6 +3,10 @@ GO
 
 -- =============================================
 -- 1. SP_User_Login
+-- Thay đổi:
+-- - Bỏ cột Username trong SELECT
+-- - Sửa tên cột Role trong bảng Store_Personnel
+-- - Sửa điều kiện JOIN (dựa trên cấu trúc kế thừa mới)
 -- =============================================
 CREATE OR ALTER PROCEDURE dbo.sp_User_Login
     @email NVARCHAR(150),
@@ -17,27 +21,33 @@ BEGIN
     IF @password IS NULL OR LTRIM(RTRIM(@password)) = ''
         THROW 51001, N'Mật khẩu không được để trống', 1;
 
-    -- Truy vấn đăng nhập dựa trên cột Password (Plain text)
-    -- Vì bảng User hiện tại chưa có cột Password_hash nên ta dùng trực tiếp cột Password
+    -- Truy vấn đăng nhập
     SELECT 
         u.User_ID,
-        u.Username,
         u.Email,
-        u.Role,
+        u.Role,         -- Role hệ thống (User)
         u.First_Name,
         u.Last_Name,
         c.Customer_ID,
-        sp.Role_in_store
+        
+        -- Lấy Role cửa hàng nếu có (đặt alias là Role_in_store để frontend dễ dùng)
+        sp.Role AS Role_in_store 
     FROM dbo.[User] u
-    LEFT JOIN dbo.Customer c ON u.User_ID = c.User_ID
-    LEFT JOIN dbo.Store_Personnel sp ON u.User_ID = sp.User_ID
+    -- Join với Customer: PK của Customer là Customer_ID (cũng là User_ID)
+    LEFT JOIN dbo.Customer c ON u.User_ID = c.Customer_ID
+    -- Join với Store_Personnel: PK là Store_Personnel_ID (cũng là User_ID)
+    LEFT JOIN dbo.Store_Personnel sp ON u.User_ID = sp.Store_Personnel_ID
     WHERE u.Email = @email
-      AND u.Password = @password; -- So khớp mật khẩu
+      AND u.Password = @password;
 END;
 GO
 
 -- =============================================
 -- 2. SP_User_Register
+-- Thay đổi:
+-- - Bỏ logic sinh Username
+-- - Insert vào cột Phone_no_User (tên mới)
+-- - Insert vào Customer với Customer_ID = User_ID
 -- =============================================
 CREATE OR ALTER PROCEDURE dbo.sp_User_Register
     @full_name NVARCHAR(150),
@@ -81,44 +91,30 @@ BEGIN
             SET @lastName = LTRIM(RTRIM(LEFT(@full_name, @pos - 1)));
         END
 
-        -- 3) Tạo username từ email
-        DECLARE @base_un NVARCHAR(50) = LEFT(@email, CHARINDEX('@', @email) - 1);
-        DECLARE @username NVARCHAR(50) = @base_un;
-        DECLARE @suffix INT = 0;
-        
-        -- Xử lý trùng username
-        WHILE EXISTS (SELECT 1 FROM dbo.[User] WHERE Username = @username)
-        BEGIN
-            SET @suffix = @suffix + 1;
-            SET @username = LEFT(@base_un, 45) + CAST(@suffix AS NVARCHAR(5)); 
-        END
-
-        -- 4) Lưu user vào DB
-        -- Sử dụng cột Password (thay vì Password_hash gây lỗi)
-        INSERT INTO dbo.[User] (Username, Email, Password, First_Name, Last_Name, Role)
-        VALUES (@username, @email, @password, @firstName, @lastName, N'Customer');
+        -- 3) Lưu user vào DB (Bỏ cột Username)
+        INSERT INTO dbo.[User] (Email, Password, First_Name, Last_Name, Role)
+        VALUES (@email, @password, @firstName, @lastName, N'Customer');
 
         DECLARE @newUserID INT = SCOPE_IDENTITY();
 
-        -- 5) Thêm số điện thoại nếu có
+        -- 4) Thêm số điện thoại (Sửa tên cột thành Phone_no_User)
         IF @phone IS NOT NULL AND LTRIM(RTRIM(@phone)) <> ''
-            INSERT INTO dbo.Phone_number (User_ID, Phone_no) VALUES (@newUserID, @phone);
+            INSERT INTO dbo.Phone_number (User_ID, Phone_no_User) VALUES (@newUserID, @phone);
 
-        -- 6) Tạo Customer (Khởi tạo điểm tích lũy)
-        INSERT INTO dbo.Customer (User_ID, Loyalty_points, Register_date)
+        -- 5) Tạo Customer (Customer_ID chính là User_ID)
+        INSERT INTO dbo.Customer (Customer_ID, Loyalty_points, Register_date)
         VALUES (@newUserID, 0, GETDATE());
 
-        -- 7) Trả về thông tin user vừa tạo
+        -- 6) Trả về thông tin user vừa tạo
         SELECT 
             u.User_ID,
-            u.Username,
             u.Email,
             u.Role,
             u.First_Name,
             u.Last_Name,
             c.Customer_ID
         FROM dbo.[User] u
-        JOIN dbo.Customer c ON u.User_ID = c.User_ID
+        JOIN dbo.Customer c ON u.User_ID = c.Customer_ID
         WHERE u.User_ID = @newUserID;
 
         COMMIT TRANSACTION;

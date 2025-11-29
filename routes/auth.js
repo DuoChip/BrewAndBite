@@ -14,39 +14,26 @@ router.post('/login', async (req, res) => {
 
     try {
         const pool = await poolPromise;
-        
-        // Gọi SP
         const result = await pool.request()
             .input('email', sql.NVarChar(150), email)
             .input('password', sql.NVarChar(200), password)
             .execute('sp_User_Login');
 
         const user = result.recordset?.[0];
+        if (!user) return res.status(401).json({ success: false, message: 'Sai thông tin' });
 
-        if (!user) {
-            return res.status(401).json({ success: false, message: 'Email hoặc mật khẩu không đúng' });
-        }
-
-        // [QUAN TRỌNG] Mapping đúng tên cột từ SQL (PascalCase)
-        // Trong DB: Role, Role_in_store, User_ID, First_Name...
-        const systemRole = user.Role ? user.Role.toLowerCase() : 'customer'; 
-        const storeRole = user.Role_in_store ? user.Role_in_store.toLowerCase() : null;
-
-        // Logic ưu tiên: Nếu có chức vụ ở cửa hàng (Manager/Staff) thì dùng, nếu không dùng Role hệ thống
-        const effectiveRole = storeRole || systemRole;
-
-        // Trả về JSON chuẩn (lowercase keys) cho Frontend
+        // Map data chuẩn
         res.json({
             success: true,
-            message: 'Đăng nhập thành công',
             user: {
                 id: user.User_ID,
                 full_name: `${user.First_Name} ${user.Last_Name || ''}`.trim(),
                 email: user.Email,
-                role: effectiveRole, // Role chính để check quyền (manager/staff/shipper...)
-                store_role: storeRole,
-                system_role: systemRole,
-                customer_id: user.Customer_ID
+                role: user.Role_in_store ? user.Role_in_store.toLowerCase() : (user.Role ? user.Role.toLowerCase() : 'customer'),
+                customer_id: user.Customer_ID,
+                // Các field phụ
+                original_role: user.Role,
+                store_role: user.Role_in_store
             }
         });
     } catch (err) {

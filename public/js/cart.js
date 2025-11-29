@@ -2,8 +2,12 @@ let cartItems = [];
 let currentUser = null;
 let currentCartId = null;
 let currentVoucher = null;
+let branchModalInstance = null; // Biến giữ instance của Modal
 
-// --- CẤU HÌNH ICON (Copy từ products.html sang để đồng bộ) ---
+// Biến lưu sản phẩm đang chờ thêm (sau khi chọn chi nhánh sẽ thêm ngay)
+window.pendingAddToCartProductId = null;
+
+// --- CẤU HÌNH ICON ---
 const categoryKeywords = {
     coffee: ['cafe', 'cà phê', 'coffee', 'americano', 'cappuccino', 'espresso', 'mocha', 'macchiato', 'bạc xỉu', 'phin', 'nâu', 'đen', 'cold brew', 'robusta', 'arabica'],
     tea: ['tea', 'oolong', 'sen', 'lài', 'cam', 'sả', 'hoa cúc', 'đào', 'vải', 'nhãn', 'chanh', 'tắc', 'matcha'],
@@ -15,181 +19,248 @@ const categoryKeywords = {
 function getIcon(productName) {
     const name = (productName || '').toLowerCase();
     const iconMap = { coffee: '☕', tea: '🍵', juice: '🥤', milk: '🧋', dessert: '🍰' };
-
     for (const [category, keywords] of Object.entries(categoryKeywords)) {
-        if (keywords.some(keyword => name.includes(keyword))) {
-            // Trả về icon dạng text hoặc HTML tùy bạn chọn
-            // Ở đây dùng Emoji cho gọn, nếu muốn dùng Bootstrap Icon thì return thẻ <i>...</i>
-            return `<span style="font-size: 2rem;">${iconMap[category]}</span>`; 
-        }
+        if (keywords.some(keyword => name.includes(keyword))) return `<span style="font-size: 2rem;">${iconMap[category]}</span>`; 
     }
     return `<span style="font-size: 2rem;">🍽️</span>`;
 }
-// -----------------------------------------------------------
 
+// --- UTILS ---
 const getCurrentUser = () => {
-    // Luôn đọc lại từ localStorage để đảm bảo sync
     const stored = localStorage.getItem('brew_user');
     if (stored) {
         try {
             const parsed = JSON.parse(stored);
-            // Nếu user thay đổi (khác customer_id), reset cart
-            if (currentUser && currentUser.customer_id !== parsed.customer_id) {
-                resetCart();
-            }
+            if (currentUser && currentUser.customer_id !== parsed.customer_id) resetCart();
             currentUser = parsed;
-        } catch {
-            currentUser = null;
-            resetCart();
-        }
-    } else {
-        // Không có user trong localStorage, reset cart
-        if (currentUser !== null) {
-            resetCart();
-        }
-        currentUser = null;
-    }
+        } catch { currentUser = null; resetCart(); }
+    } else { if (currentUser !== null) resetCart(); currentUser = null; }
     return currentUser;
 };
 
-// Reset tất cả biến cart khi logout hoặc đổi user
 const resetCart = () => {
     cartItems = [];
     currentCartId = null;
     currentVoucher = null;
-    // Clear UI nếu đang ở trang cart
-    const cartItemsEl = document.getElementById('cartItems');
-    const voucherInfoEl = document.getElementById('voucherInfo');
-    const voucherCodeEl = document.getElementById('voucherCode');
-    if (cartItemsEl) {
-        cartItemsEl.innerHTML = '';
+    const ids = ['cartItems', 'voucherInfo'];
+    ids.forEach(id => { if(document.getElementById(id)) document.getElementById(id).innerHTML = ''; });
+    if(document.getElementById('voucherCode')) document.getElementById('voucherCode').value = '';
+};
+
+// --- BRANCH LOGIC (QUAN TRỌNG) ---
+
+// 1. Hàm mở Modal chọn chi nhánh
+async function openBranchModal() {
+    const modalEl = document.getElementById('branchModal');
+    if (!modalEl) return; // Không có modal trong HTML thì thôi
+
+    // Load danh sách chi nhánh từ API
+    try {
+        const container = document.getElementById('branchListModal');
+        if (container) container.innerHTML = '<div class="text-center py-3"><div class="spinner-border text-warning"></div></div>';
+
+        const res = await fetch('/api/branches');
+        const data = await res.json();
+        
+        if (data.success && container) {
+            container.innerHTML = data.data.map(b => `
+                <button class="btn btn-outline-dark text-start p-3 rounded-3 mb-2 w-100 d-flex justify-content-between align-items-center" 
+                        onclick="selectBranch(${b.branch_id}, '${b.name}')">
+                    <div>
+                        <div class="fw-bold">${b.name}</div>
+                        <small class="text-success"><i class="bi bi-circle-fill" style="font-size: 8px;"></i> ${b.status}</small>
+                    </div>
+                    <i class="bi bi-chevron-right text-muted"></i>
+                </button>
+            `).join('');
+        }
+    } catch (err) { console.error('Lỗi tải chi nhánh', err); }
+
+    // Hiển thị Modal
+    if (!branchModalInstance) {
+        branchModalInstance = new bootstrap.Modal(modalEl);
     }
-    if (voucherInfoEl) {
-        voucherInfoEl.innerHTML = '';
-    }
-    if (voucherCodeEl) {
-        voucherCodeEl.value = '';
-        voucherCodeEl.disabled = false;
+    branchModalInstance.show();
+}
+
+// 2. Hàm xử lý khi user chọn 1 chi nhánh
+window.selectBranch = function(branchId, branchName) {
+    // Lưu vào LocalStorage
+    localStorage.setItem('selected_branch_id', branchId);
+    localStorage.setItem('selected_branch_name', branchName);
+    
+    // Ẩn Modal
+    if (branchModalInstance) branchModalInstance.hide();
+
+    // Cập nhật giao diện
+    updateBranchDisplay();
+
+    // Nếu đang đợi add to cart -> Thực hiện luôn
+    if (window.pendingAddToCartProductId) {
+        addToCart(window.pendingAddToCartProductId);
+        window.pendingAddToCartProductId = null; 
+    } else {
+        // Nếu không làm gì thì reload trang để menu cập nhật theo chi nhánh (nếu có logic lọc)
+        // location.reload();
     }
 };
 
-// Lắng nghe event logout
-window.addEventListener('brew:logout', () => {
-    resetCart();
-});
-
-// Lắng nghe event user change
-window.addEventListener('brew:userchange', (event) => {
-    if (!event.detail) {
-        // User đã logout
-        resetCart();
-    } else {
-        // User mới đăng nhập, reset cart để load lại
-        resetCart();
+// 3. Cập nhật tên chi nhánh trên giao diện giỏ hàng
+function updateBranchDisplay() {
+    const bName = localStorage.getItem('selected_branch_name');
+    const el = document.getElementById('cartBranchName');
+    
+    if(el) {
+        if (bName) {
+            el.textContent = bName;
+            el.className = 'fw-bold text-success';
+        } else {
+            el.textContent = 'Chưa chọn chi nhánh';
+            el.className = 'fw-bold text-danger';
+        }
     }
-});
+}
+
+// 4. Hàm nút "Đổi" chi nhánh
+function changeBranch() {
+    if(confirm('Đổi chi nhánh có thể ảnh hưởng đến giỏ hàng hiện tại. Bạn có chắc không?')) {
+        localStorage.removeItem('selected_branch_id');
+        localStorage.removeItem('selected_branch_name');
+        
+        // Chuyển hướng về trang sản phẩm
+        updateBranchDisplay()
+        openBranchModal(); 
+        // Lưu ý: Sau khi chuyển trang, window.onload sẽ chạy và tự mở modal lên
+    }
+}
+
+// --- CART LOGIC ---
+
+async function addToCart(productId) {
+    const user = getCurrentUser();
+    const customerId = user?.customer_id;
+    if (!customerId) return window.location.href = '/login';
+
+    // [KIỂM TRA] Đã chọn chi nhánh chưa?
+    let branchId = localStorage.getItem('selected_branch_id');
+    
+    if (!branchId) {
+        // Chưa chọn -> Hiện Modal
+        window.pendingAddToCartProductId = productId; // Nhớ món
+        openBranchModal();
+        return; 
+    }
+
+    // Đã có branchId -> Gọi API
+    try {
+        const res = await fetch('/api/cart/items', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ 
+                customer_id: customerId, 
+                product_id: productId, 
+                quantity: 1,
+                branch_id: parseInt(branchId)
+            })
+        });
+        
+        const data = await res.json();
+        
+        if (!data.success) {
+            // Xử lý lỗi đặc biệt từ Server
+            if (data.message.includes('hết hàng') || data.message.includes('ngừng kinh doanh')) {
+                if(confirm(`${data.message}\n\nBạn có muốn chọn chi nhánh khác không?`)) {
+                    openBranchModal(); // Mở lại modal để chọn chi nhánh khác
+                }
+            } else if (data.message.includes('chi nhánh khác')) {
+                if(confirm('Giỏ hàng đang chứa món của chi nhánh khác.\n\nBạn có muốn XÓA GIỎ HÀNG CŨ để bắt đầu đặt món tại chi nhánh này không?')) {
+                    // 1. Gọi API xóa giỏ cũ
+                    await fetch(`/api/cart/clear?customer_id=${customerId}`, { method: 'DELETE' });
+                    
+                    // 2. Gọi lại hàm thêm món này (Đệ quy)
+                    await addToCart(productId);
+                }
+            } else {
+                throw new Error(data.message);
+            }
+            return;
+        }
+        
+        await loadCart();
+        alert('Đã thêm vào giỏ hàng')
+    } catch (err) {
+        alert(err.message || 'Không thể thêm sản phẩm');
+    }
+}
+
+function showToast(message, type = 'info', duration = 3000) {
+    const container = document.getElementById('toast-container');
+    if (!container) return;
+
+    const toast = document.createElement('div');
+    toast.className = `toast ${type}`;
+    toast.textContent = message;
+    container.appendChild(toast);
+
+    // Hiện toast
+    setTimeout(() => toast.classList.add('show'), 100);
+
+    // Tự ẩn sau duration
+    setTimeout(() => {
+        toast.classList.remove('show');
+        setTimeout(() => container.removeChild(toast), 300);
+    }, duration);
+}
+
 
 async function loadCart() {
-    // Reset cart trước khi load để tránh hiển thị dữ liệu cũ
     const user = getCurrentUser();
     const customerId = user?.customer_id;
     const container = document.getElementById('cartItems');
 
     if (!customerId) {
-        // Không có user, reset cart và hiển thị empty state
-        resetCart();
-        if (document.getElementById('cartCount')) {
-            document.getElementById('cartCount').textContent = '0 món';
-        }
-        if (document.getElementById('cartSummary')) {
-            document.getElementById('cartSummary').innerHTML = '';
-        }
-        if (container) {
-            container.innerHTML = `
-                <div class="empty-state">
-                    <i class="bi bi-person-lock"></i>
-                    <h5>Bạn chưa đăng nhập</h5>
-                    <p>Vui lòng đăng nhập để xem giỏ hàng của bạn.</p>
-                    <button class="primary-btn" onclick="window.location.href='/login'">
-                        Đăng nhập ngay
-                    </button>
-                </div>
-            `;
-        }
+        // Empty state logic...
+        if(container) container.innerHTML = `<div class="empty-state">...Bạn chưa đăng nhập...</div>`;
         return;
     }
 
     try {
-        // Load cart mới từ server
         const res = await fetch(`/api/cart?customer_id=${customerId}`);
         const data = await res.json();
         if (!data.success) throw new Error(data.message);
         
-        // Cập nhật với dữ liệu mới
         cartItems = data.items || [];
         currentCartId = data.cartId;
         currentVoucher = data.voucher || null;
         renderCart(cartItems, data.summary || {}, currentVoucher);
     } catch (err) {
-        document.getElementById('cartItems').innerHTML =
-            `<p class="text-danger">${err.message || 'Không thể tải giỏ hàng.'}</p>`;
+        if(container) container.innerHTML = `<p class="text-danger">${err.message}</p>`;
     }
-}
-
-function buildItemKey(item = {}) {
-    if (item.item_key) return item.item_key;
-    const orderId = item.order_id || item.orderId;
-    const productId = item.product_id || item.productId;
-    const branchId = item.branch_id || item.branchId;
-    if (!orderId || !productId || !branchId) return '';
-    return `${orderId}-${productId}-${branchId}`;
 }
 
 function renderCart(items, summary, voucher = null) {
     const container = document.getElementById('cartItems');
-    const cartCount = document.getElementById('cartCount');
-    const summaryEl = document.getElementById('cartSummary');
-    const voucherSection = document.getElementById('voucherSection');
+    if(!container) return; // Tránh lỗi nếu không ở trang cart
 
     if (!items.length) {
-        cartCount.textContent = '0 món';
-        summaryEl.innerHTML = '';
-        voucherSection.style.display = 'none';
-        container.innerHTML = items.map(item => {
-            const itemKey = buildItemKey(item);
-            const iName = item.name || item.Name;
-            const iPrice = item.unit_price || item.Unit_price;
-            const iTotal = item.line_total || item.Line_total;
-            const iQty = item.quantity || item.Quantity;
-
-            return `
-            <div class="cart-item">
-                <div class="info">
-                    <h5>${iName}</h5>
-                    <small class="text-muted">${formatCurrency(iPrice)} / món</small>
-                </div>
-                <div class="d-flex align-items-center gap-2 qty-controls">
-                    <button onclick="changeQuantity('${itemKey}', ${iQty - 1})">-</button>
-                    <strong>${iQty}</strong>
-                    <button onclick="changeQuantity('${itemKey}', ${iQty + 1})">+</button>
-                </div>
-                <div class="text-end">
-                    <div class="fw-bold">${formatCurrency(iTotal)}</div>
-                    <button class="btn btn-link text-danger p-0" onclick="removeItem('${itemKey}')">
-                        Xóa
-                    </button>
-                </div>
-            </div>
-        `;
-        }).join('');
+        // Render Empty Cart...
+        document.getElementById('cartCount').textContent = '0 món';
+        document.getElementById('cartSummary').innerHTML = '';
+        document.getElementById('voucherSection').style.display = 'none';
+        container.innerHTML = `
+            <div class="empty-state">
+                <i class="bi bi-cart-x"></i>
+                <h5>Giỏ hàng trống</h5>
+                <a href="/products" class="primary-btn text-decoration-none mt-3 d-inline-block">Xem thực đơn</a>
+            </div>`;
         return;
     }
 
-    cartCount.textContent = `${items.length} món`;
-    voucherSection.style.display = 'block';
+    document.getElementById('cartCount').textContent = `${items.length} món`;
+    document.getElementById('voucherSection').style.display = 'block';
     
     container.innerHTML = items.map(item => {
-        const itemKey = buildItemKey(item);
+        const itemKey = item.item_key;
         return `
         <div class="cart-item">
             <div class="info">
@@ -203,63 +274,35 @@ function renderCart(items, summary, voucher = null) {
             </div>
             <div class="text-end">
                 <div class="fw-bold">${formatCurrency(item.line_total)}</div>
-                <button class="btn btn-link text-danger p-0" onclick="removeItem('${itemKey}')">
-                    Xóa
-                </button>
+                <button class="btn btn-link text-danger p-0" onclick="removeItem('${itemKey}')">Xóa</button>
             </div>
-        </div>
-    `;
+        </div>`;
     }).join('');
 
-    // Hiển thị voucher info
+    // Voucher Info
     const voucherInfoEl = document.getElementById('voucherInfo');
     if (voucher) {
-        voucherInfoEl.innerHTML = `
-            <div class="voucher-applied">
-                <div>
-                    <!-- DB lưu mã trong cột Name -->
-                    <strong><i class="bi bi-tag-fill"></i> ${voucher.Name || voucher.voucher_code}</strong>
-                    <small class="d-block">Giảm ${voucher.Discount_rate || voucher.discount_rate}%</small>
-                </div>
-                <button class="remove-btn" onclick="removeVoucher()">
-                    <i class="bi bi-x"></i> Xóa
-                </button>
-            </div>
-        `;
-        document.getElementById('voucherCode').value = voucher.voucher_code;
+        voucherInfoEl.innerHTML = `<div class="voucher-applied"><div><strong><i class="bi bi-tag-fill"></i> ${voucher.voucher_code}</strong><small class="d-block">Giảm ${voucher.discount_rate}%</small></div><button class="remove-btn" onclick="removeVoucher()"><i class="bi bi-x"></i> Xóa</button></div>`;
         document.getElementById('voucherCode').disabled = true;
+        document.getElementById('voucherCode').value = voucher.voucher_code;
     } else {
         voucherInfoEl.innerHTML = '';
-        document.getElementById('voucherCode').value = '';
         document.getElementById('voucherCode').disabled = false;
+        document.getElementById('voucherCode').value = '';
     }
 
-    // Hiển thị summary với voucher
+    // Summary
     const subtotal = summary.subtotal || 0;
     const discount = summary.discount || 0;
     const total = summary.total || subtotal;
     
-    summaryEl.innerHTML = `
-        <div class="d-flex justify-content-between mb-2">
-            <span>Tạm tính</span>
-            <strong>${formatCurrency(subtotal)}</strong>
-        </div>
-        ${voucher ? `
-        <div class="d-flex justify-content-between mb-2 text-success">
-            <span><i class="bi bi-tag"></i> Giảm giá (${voucher.discount_rate}%)</span>
-            <strong>-${formatCurrency(discount)}</strong>
-        </div>
-        ` : ''}
-        <div class="d-flex justify-content-between mt-3 pt-3 border-top">
-            <span class="fw-bold fs-5">Tổng cộng</span>
-            <strong class="fs-5 text-primary">${formatCurrency(total)}</strong>
-        </div>
-        <div class="text-end mt-3">
-            <button class="primary-btn" onclick="checkout()">Thanh toán</button>
-        </div>
+    document.getElementById('cartSummary').innerHTML = `
+        <div class="d-flex justify-content-between mb-2"><span>Tạm tính</span><strong>${formatCurrency(subtotal)}</strong></div>
+        ${voucher ? `<div class="d-flex justify-content-between mb-2 text-success"><span><i class="bi bi-tag"></i> Giảm giá (${voucher.discount_rate}%)</span><strong>-${formatCurrency(discount)}</strong></div>` : ''}
+        <div class="d-flex justify-content-between mt-3 pt-3 border-top"><span class="fw-bold fs-5">Tổng cộng</span><strong class="fs-5 text-primary">${formatCurrency(total)}</strong></div>
+        <div class="text-end mt-3"><button class="primary-btn" onclick="checkout()">Thanh toán</button></div>
     `;
 }
-
 async function changeQuantity(itemKey, newQty) {
     if (newQty < 0) return;
     const customerId = getCurrentUser()?.customer_id;
@@ -292,88 +335,6 @@ async function removeItem(itemKey) {
     }
 }
 
-function checkout() {
-    alert('Tính năng thanh toán sẽ được triển khai trong bước tiếp theo.');
-}
-
-function formatCurrency(value) {
-    return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(value || 0);
-}
-
-async function loadSuggestions() {
-    try {
-        const res = await fetch('/api/products');
-        const data = await res.json();
-        
-        if (!data.success) throw new Error();
-        
-        // Lấy ngẫu nhiên 4 sản phẩm
-        const items = (data.data || []).slice(0, 4);
-        const grid = document.getElementById('suggestGrid');
-        
-        if (grid) {
-            grid.innerHTML = items.map(item => {
-                // [QUAN TRỌNG - SỬA LẠI ĐOẠN NÀY]
-                // Mapping tên biến cho khớp với Database
-                const pID = item.Product_ID || item.product_id;
-                
-                // Trong DB cột tên là Name hoặc Product_Name
-                const pName = item.Product_Name || item.Name || item.product_name || 'Món ngon'; 
-                
-                // Trong DB cột giá là Base_price
-                const pPrice = item.Base_price || item.base_price || 0;
-
-                // Lấy icon dựa trên tên món
-                const icon = getIcon(pName); 
-
-                return `
-                <div class="col-sm-6 col-lg-3">
-                    <div class="suggest-card">
-                        <div class="icon mb-2">${icon}</div>
-                        
-                        <h6 class="fw-bold mb-1">${pName}</h6>
-                        <p class="text-muted small mb-3">${formatCurrency(pPrice)}</p>
-                        
-                        <button class="btn btn-sm btn-outline-primary rounded-pill px-3" 
-                                onclick="addToCart(${pID})">
-                            <i class="bi bi-plus-lg"></i> Thêm
-                        </button>
-                    </div>
-                </div>
-            `}).join('');
-        }
-    } catch (e) {
-        const grid = document.getElementById('suggestGrid');
-        if (grid) grid.innerHTML = '<div class="col-12 text-muted text-center">Không thể tải đề xuất.</div>';
-    }
-}
-
-function iconFromName(name = '') {
-    const lower = name.toLowerCase();
-    if (lower.includes('trà')) return '🍵';
-    if (lower.includes('sinh tố') || lower.includes('đá')) return '🥤';
-    if (lower.includes('bánh')) return '🍰';
-    return '☕';
-}
-
-async function addToCart(productId) {
-    const customerId = getCurrentUser()?.customer_id;
-    if (!customerId) return window.location.href = '/login';
-    try {
-        const res = await fetch('/api/cart/items', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ customer_id: customerId, product_id: productId, quantity: 1 })
-        });
-        const data = await res.json();
-        if (!data.success) throw new Error(data.message);
-        await loadCart();
-    } catch (err) {
-        alert(err.message || 'Không thể thêm sản phẩm');
-    }
-}
-
-// Áp dụng voucher
 async function applyVoucher() {
     if (!currentCartId) {
         alert('Vui lòng thêm sản phẩm vào giỏ hàng trước');
@@ -404,7 +365,6 @@ async function applyVoucher() {
     }
 }
 
-// Xóa voucher
 async function removeVoucher() {
     if (!currentCartId) return;
     
@@ -425,20 +385,103 @@ async function removeVoucher() {
     }
 }
 
-// Cho phép nhấn Enter để áp dụng voucher
-document.addEventListener('DOMContentLoaded', () => {
-    const voucherInput = document.getElementById('voucherCode');
-    if (voucherInput) {
-        voucherInput.addEventListener('keypress', (e) => {
-            if (e.key === 'Enter') {
-                applyVoucher();
-            }
-        });
-    }
-});
+function formatCurrency(val) { return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(val); }
 
+async function loadSuggestions() {
+    try {
+        const res = await fetch('/api/products');
+        const data = await res.json();
+        
+        if (!data.success) throw new Error();
+        
+        // Lấy ngẫu nhiên 4 sản phẩm
+        const items = (data.data || []).slice(0, 4);
+        const grid = document.getElementById('suggestGrid');
+        
+        if (grid) {
+            grid.innerHTML = items.map(item => {
+                const pID = item.Product_ID || item.product_id;
+                const pName = item.Product_Name || item.Name || 'Món ngon'; 
+                const pPrice = item.Base_price || 0;
+                const icon = getIcon(pName); 
+
+                return `
+                <div class="col-sm-6 col-lg-3">
+                    <div class="suggest-card">
+                        <div class="icon mb-2">${icon}</div>
+                        <h6 class="fw-bold mb-1">${pName}</h6>
+                        <p class="text-muted small mb-3">${formatCurrency(pPrice)}</p>
+                        <button class="btn btn-sm btn-outline-primary rounded-pill px-3" 
+                                onclick="addToCart(${pID})">
+                            <i class="bi bi-plus-lg"></i> Thêm
+                        </button>
+                    </div>
+                </div>
+            `}).join('');
+        }
+    } catch (e) {
+        const grid = document.getElementById('suggestGrid');
+        if (grid) grid.innerHTML = '<div class="col-12 text-muted text-center">Không thể tải đề xuất.</div>';
+    }
+}
+
+async function checkout() { 
+    if (!currentCartId) {
+        alert('Giỏ hàng trống!');
+        return;
+    }
+
+    if (!confirm('Xác nhận đặt hàng?')) return;
+
+    const btn = document.querySelector('.primary-btn'); // Nút thanh toán
+    if(btn) {
+        btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Đang xử lý...';
+        btn.disabled = true;
+    }
+
+    try {
+        const res = await fetch('/api/cart/checkout', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ order_id: currentCartId })
+        });
+
+        const data = await res.json();
+        if (data.success) {
+            alert('Đặt hàng thành công! Cảm ơn bạn đã sử dụng dịch vụ.');
+            
+            // Reset lại UI
+            localStorage.removeItem('selected_branch_id'); 
+            localStorage.removeItem('selected_branch_name');
+            
+            window.location.href = '/'; // Về trang chủ
+        } else {
+            throw new Error(data.message);
+        }
+    } catch (err) {
+        alert(err.message || 'Lỗi khi thanh toán');
+        if(btn) {
+            btn.innerHTML = 'Thanh toán';
+            btn.disabled = false;
+        }
+    }
+}
+
+// =================================================
+// MAIN INIT
+// =================================================
 window.onload = () => {
     loadCart();
     loadSuggestions();
-};
+    updateBranchDisplay();
 
+    // 2. [QUAN TRỌNG] Kiểm tra xem đã chọn chi nhánh chưa
+    // Nếu chưa chọn, tự động bật Modal lên ngay lập tức
+    const currentBranchId = localStorage.getItem('selected_branch_id');
+    if (!currentBranchId) {
+        // Chỉ hiện modal ở trang Menu hoặc Cart (để tránh phiền ở trang chủ)
+        if (window.location.pathname.includes('/products') || window.location.pathname.includes('/cart')) {
+            openBranchModal();
+        }
+    }
+};

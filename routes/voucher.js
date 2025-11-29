@@ -6,32 +6,25 @@ const { poolPromise, sql } = require('../db');
 router.get('/list', async (req, res) => {
     try {
         const pool = await poolPromise;
-        // Query tương thích: Lấy cột Name đặt alias là voucher_code cho frontend dùng
-        const result = await pool.request()
-            .query(`
-                SELECT 
-                    Voucher_ID AS voucher_id,
-                    Name AS voucher_code,
-                    Discount_rate AS discount_rate,
-                    Condition_text AS condition_text,
-                    Validity_start AS validity_start,
-                    Validity_end AS validity_end,
-                    CASE 
-                        WHEN Validity_start IS NOT NULL AND Validity_end IS NOT NULL THEN
-                            CASE 
-                                WHEN CAST(GETDATE() AS DATE) < Validity_start THEN 'Chưa có hiệu lực'
-                                WHEN CAST(GETDATE() AS DATE) > Validity_end THEN 'Đã hết hạn'
-                                ELSE 'Còn hiệu lực'
-                            END
-                        ELSE 'Còn hiệu lực'
-                    END AS status
-                FROM dbo.Voucher
-                ORDER BY Voucher_ID DESC
-            `);
-
+        // Query alias chuẩn cho frontend
+        const result = await pool.request().query(`
+            SELECT 
+                Voucher_ID AS voucher_id,
+                Name AS voucher_code,
+                Discount_rate AS discount_rate,
+                Condition AS condition_text,
+                Validity_Start_date AS validity_start,
+                Validity_End_date AS validity_end,
+                CASE 
+                    WHEN GETDATE() < Validity_Start_date THEN 'Chưa có hiệu lực'
+                    WHEN GETDATE() > Validity_End_date THEN 'Đã hết hạn'
+                    ELSE 'Còn hiệu lực'
+                END AS status
+            FROM dbo.Voucher
+            ORDER BY Voucher_ID DESC
+        `);
         res.json({ success: true, data: result.recordset });
     } catch (err) {
-        console.error('Get voucher list error:', err);
         res.status(500).json({ success: false, message: err.message });
     }
 });
@@ -40,33 +33,24 @@ router.get('/list', async (req, res) => {
 router.post('/apply', async (req, res) => {
     try {
         const { order_id, voucher_code } = req.body;
-        if (!order_id || !voucher_code) {
-            return res.status(400).json({ success: false, message: 'Thiếu thông tin' });
-        }
-
         const pool = await poolPromise;
-        const trimmedCode = voucher_code.trim().toUpperCase();
         
         const result = await pool.request()
             .input('order_id', sql.Int, parseInt(order_id))
-            .input('voucher_code', sql.NVarChar(50), trimmedCode)
+            .input('voucher_code', sql.NVarChar(50), voucher_code)
             .execute('sp_ApplyVoucher');
 
-        const info = result.recordset[0] || {};
-        
+        // SP trả về message, voucher_id, applied_amount...
         res.json({
             success: true,
-            message: info.message || 'Áp dụng thành công',
-            voucher: {
-                voucher_id: info.voucher_id,
-                voucher_code: info.voucher_code,
-                discount_rate: info.discount_rate
-            }
+            message: result.recordset[0]?.message || 'Áp dụng thành công',
+            voucher: result.recordset[0]
         });
     } catch (err) {
         res.status(400).json({ success: false, message: err.message });
     }
 });
+
 
 // DELETE Remove
 router.delete('/remove/:orderId', async (req, res) => {

@@ -4,6 +4,9 @@ const { poolPromise } = require('../db');
 
 router.get('/', async (req, res) => {
     try {
+        res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+        res.setHeader('Pragma', 'no-cache');
+        res.setHeader('Expires', '0');
         const pool = await poolPromise;
         // [SỬA] Alias cột để khớp với frontend
         const result = await pool.request()

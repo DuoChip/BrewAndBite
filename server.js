@@ -16,6 +16,7 @@ const branchesRouter = require('./routes/branches');
 const cartRouter = require('./routes/cart');
 const authRouter = require('./routes/auth');
 const voucherRouter = require('./routes/voucher');
+const userRouter = require('./routes/user')
 
 // Import db để khởi tạo kết nối
 require('./db');
@@ -35,6 +36,7 @@ app.use('/api/branches', branchesRouter);
 app.use('/api/cart', cartRouter);
 app.use('/api/auth', authRouter);
 app.use('/api/voucher', voucherRouter);
+app.use('/api/user', userRouter);
 
 // Frontend routes - Định nghĩa TRƯỚC static để tránh conflict
 app.get('/', (req, res) => {
@@ -81,6 +83,10 @@ app.get('/login', (req, res) => {
     res.sendFile(path.join(__dirname, 'public', 'login.html'));
 });
 
+app.get('/profile', (req, res) => {
+    res.sendFile(path.join(__dirname, 'public', 'profile.html'));
+});
+
 // Static files - Đặt SAU routes để routes được ưu tiên
 app.use(express.static('public'));
 
@@ -92,6 +98,7 @@ app.listen(PORT, () => {
     console.log(`\n🚀 Server đang chạy tại http://localhost:${PORT}`);
     console.log('📄 Các trang:');
     console.log(`   - Trang chủ: http://localhost:${PORT}/`);
+    console.log(`   - Hồ sơ cá nhân: http://localhost:${PORT}/profile`)
     console.log(`   - Danh sách sản phẩm: http://localhost:${PORT}/products`);
     console.log(`   - Quản lý sản phẩm: http://localhost:${PORT}/products/manage`);
     console.log(`   - Form thêm/sửa: http://localhost:${PORT}/product-form`);
