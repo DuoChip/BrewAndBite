@@ -85,4 +85,82 @@ router.get('/info/:code', async (req, res) => {
     }
 });
 
+
+// Kiểm tra đủ điều kiện nhận thưởng VIP discount thêm 10%
+router.post('/check-loyalty', async (req, res) => {
+    try {
+        const { customer_id, month, year } = req.body;
+
+        const now = new Date();
+        const checkMonth = month || (now.getMonth() + 1); // JS getMonth() trả về 0-11 nên phải +1
+        const checkYear = year || now.getFullYear();
+
+        if (!customer_id) {
+            return res.status(400).json({ success: false, message: 'Thiếu customer_id' });
+        }
+
+        const pool = await poolPromise;
+        
+        const result = await pool.request()
+            .input('customer_id', sql.Int, parseInt(customer_id))
+            .input('month', sql.Int, parseInt(checkMonth))
+            .input('year', sql.Int, parseInt(checkYear))
+            .input('spending_threshold', sql.Decimal(18, 2), 1000000) // override mức tiền chỉ tiêu, mặc định 1 triệu
+            .execute('dbo.sp_CheckLoyaltyEligibility');
+
+        // Nếu SP trả về dòng dữ liệu -> Đủ điều kiện
+        if (result.recordset.length > 0) {
+            res.json({
+                success: true,
+                eligible: true, 
+                data: result.recordset[0] 
+            });
+        } else {
+            // Nếu SP không trả về gì -> Chưa đủ điều kiện
+            res.json({
+                success: true,
+                eligible: false,
+                message: 'Chưa đạt mức chi tiêu yêu cầu trong tháng này.'
+            });
+        }
+
+    } catch (err) {
+        console.error('Lỗi check-loyalty:', err);
+        res.status(500).json({ success: false, message: err.message });
+    }
+});
+
+router.post('/progress', async (req, res) => {
+    try {
+        const { customer_id } = req.body;
+        if (!customer_id) return res.json({ success: false, spending: 0 });
+
+        const now = new Date();
+        const pool = await poolPromise;
+        
+        const result = await pool.request()
+            .input('customer_id', sql.Int, parseInt(customer_id))
+            .input('month', sql.Int, 11)
+            .input('year', sql.Int, now.getFullYear())
+            .execute('dbo.sp_GetLoyaltyProgress');
+
+        const spending = result.recordset[0]?.Current_Spending || 0;
+        
+        // Ngưỡng thưởng 
+        const threshold = 1000000; 
+
+        res.json({
+            success: true,
+            spending: spending,
+            threshold: threshold,
+            percent: Math.min((spending / threshold) * 100, 100),
+            remaining: Math.max(threshold - spending, 0),
+            isEligible: spending >= threshold
+        });
+    } catch (err) {
+        console.error(err);
+        res.status(500).json({ success: false, message: err.message });
+    }
+});
+
 module.exports = router;
