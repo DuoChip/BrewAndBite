@@ -86,7 +86,7 @@ router.get('/info/:code', async (req, res) => {
 });
 
 
-// Kiểm tra đủ điều kiện nhận thưởng VIP discount thêm 10%
+// Kiểm tra đủ điều kiện nhận thưởng VIP discount thêm 10%, Được nhớ gọi hàm này để check và tự động apply thêm voucher VIP_LOYALTY nếu đủ điều kiện
 router.post('/check-loyalty', async (req, res) => {
     try {
         const { customer_id, month, year } = req.body;
