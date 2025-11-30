@@ -8,20 +8,20 @@ require('dotenv').config();
 
 // Cấu hình kết nối - Thử các cách khác nhau nếu gặp lỗi "Port not found"
 const config = {
-    user: process.env.DB_USER || '',
-    password: process.env.DB_PASSWORD || '',
+    user: process.env.DB_USER || 'Duong',
+    password: process.env.DB_PASSWORD || '123456',
     // CÁCH 1: Dùng instance name (cần SQL Server Browser chạy)
     // Thử các format sau theo thứ tự nếu gặp lỗi:
     // - 'localhost\\SQLEXPRESS01' (thường hoạt động tốt nhất)
     // - '(local)\\SQLEXPRESS01'
     // - 'LAPTOP-IN10G1MK\\SQLEXPRESS01' (tên máy tính của bạn)
-    server: process.env.DB_SERVER || 'localhost\\SQLEXPRESS',
+    server: process.env.DB_SERVER || 'localhost',
     database: process.env.DB_NAME || 'BrewAndBite',
     options: {
         encrypt: false,
         trustServerCertificate: true,
         enableArithAbort: true,
-        instanceName: process.env.DB_INSTANCE || 'SQLEXPRESS'
+        // instanceName: process.env.DB_INSTANCE || 'SQLEXPRESS'
     },
     pool: {
         max: 10,
