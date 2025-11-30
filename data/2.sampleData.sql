@@ -169,7 +169,9 @@ BEGIN TRY
       (N'VIP50',     50, N'Khách VIP',      '2025-01-01', '2025-12-31', 100,  @MgrID),
       (N'FREESHIP',  100,N'Miễn phí ship',  '2025-01-01', '2025-12-31', 2000, @MgrID),
       (N'BACK2SCHOOL',  25,N'Back to School',  '2025-09-01', '2025-12-31', 2000, @MgrID),
-      (N'YEAREND',  20,N'Mừng cuối năm',  '2025-11-30', '2025-12-31', 2000, @MgrID);
+      (N'YEAREND',  20,N'Mừng cuối năm',  '2025-11-30', '2025-12-31', 2000, @MgrID),
+      ('VIP_LOYALTY_10', 10, N'Ưu đãi khách hàng thân thiết (Tự động áp dụng)', '2024-01-01', '2099-12-31', 999999, @MgrID);
+
     INSERT INTO dbo.Apply (Voucher_ID, Brand_ID, Quantity)
     SELECT v.Voucher_ID, b.Branch_ID, 50
     FROM dbo.Voucher v CROSS JOIN dbo.Branch b;

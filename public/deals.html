@@ -453,12 +453,10 @@
             // Hiện khung lên
             document.getElementById('loyaltySection').style.display = 'block';
             
-            // Cập nhật tháng hiện tại
             const now = new Date();
             document.getElementById('loyaltyMonth').textContent = `Tháng ${now.getMonth() + 1}/${now.getFullYear()}`;
 
             try {
-                // 2. Gọi API lấy tiến trình
                 const res = await fetch('/api/voucher/progress', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
@@ -468,29 +466,22 @@
                 const data = await res.json();
                 if (!data.success) return;
 
-                // 3. Render dữ liệu
                 const { spending, threshold, percent, remaining, isEligible } = data;
 
-                // Update text
                 document.getElementById('currentSpent').textContent = moneyFormat(spending);
                 document.getElementById('targetSpent').textContent = moneyFormat(threshold);
                 document.getElementById('loyaltyPercent').textContent = Math.round(percent) + '%';
                 
-                // Update thanh màu (Width)
                 const bar = document.getElementById('loyaltyBar');
                 bar.style.width = `${percent}%`;
 
-                // Logic hiển thị: Đạt hay Chưa
                 if (isEligible) {
-                    // Đủ chỉ tiêu -> Hiện bảng chúc mừng
                     document.getElementById('progressState').style.display = 'none';
                     document.getElementById('successState').style.display = 'block';
                     
-                    // Đổi màu thanh bar cho đẹp (xanh lá)
                     bar.classList.remove('bg-warning');
                     bar.classList.add('bg-success');
                 } else {
-                    // Chưa đủ -> Hiện số tiền còn thiếu
                     document.getElementById('remainingSpent').textContent = moneyFormat(remaining);
                 }
 
