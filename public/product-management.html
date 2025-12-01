@@ -18,7 +18,7 @@
             const user = JSON.parse(userRaw);
             const activeRole = currentRole || user.store_role || user.role;
 
-            const allowedRoles = ['manager', 'admin'];
+            const allowedRoles = ['manager', 'admin', 'staff'];
             
             if (!allowedRoles.includes(activeRole)) {
                 alert('⛔ Bạn không có quyền truy cập trang này!');

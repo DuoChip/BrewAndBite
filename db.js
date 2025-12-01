@@ -1,49 +1,24 @@
-// =============================================
 // File: db.js
-// Mô tả: Module kết nối database chung
-// =============================================
-
-const sql = require('mssql');
+var sql = require('mssql');
 require('dotenv').config();
 
-// Cấu hình kết nối - Thử các cách khác nhau nếu gặp lỗi "Port not found"
-const config = {
-    user: process.env.DB_USER || 'Duong',
-    password: process.env.DB_PASSWORD || '123456',
-    // CÁCH 1: Dùng instance name (cần SQL Server Browser chạy)
-    // Thử các format sau theo thứ tự nếu gặp lỗi:
-    // - 'localhost\\SQLEXPRESS01' (thường hoạt động tốt nhất)
-    // - '(local)\\SQLEXPRESS01'
-    // - 'LAPTOP-IN10G1MK\\SQLEXPRESS01' (tên máy tính của bạn)
-    server: process.env.DB_SERVER || 'localhost',
-    database: process.env.DB_NAME || 'BrewAndBite',
-    options: {
-        encrypt: false,
-        trustServerCertificate: true,
-        enableArithAbort: true,
-        // instanceName: process.env.DB_INSTANCE || 'SQLEXPRESS'
-    },
-    pool: {
-        max: 10,
-        min: 0,
-        idleTimeoutMillis: 30000
-    }
-};
+// --- LOG KIỂM TRA GIÁ TRỊ (Xóa sau khi fix xong) ---
+console.log('--- DB CONFIG CHECK ---');
+console.log('User:', process.env.DB_USER); 
+console.log('Server:', process.env.DB_SERVER);
+console.log('-----------------------');
 
-// CÁCH 2: Nếu CÁCH 1 không được, comment phần trên và uncomment phần dưới
-// (Dùng port trực tiếp - cần tìm port của instance trước)
-/*
 const config = {
-    user: process.env.DB_USER || 'thvi',
-    password: process.env.DB_PASSWORD || '120505',
-    server: 'localhost',  // CHỈ localhost
-    port: 49152,  // ← Thay bằng port thực tế của instance (tìm trong SQL Server Configuration Manager)
+    // Ưu tiên lấy từ .env, nếu không có thì lấy chuỗi cứng (nhưng phải đúng tên user, ko dùng email)
+    user: process.env.DB_USER || 'CloudSA4ab5e19f', 
+    password: process.env.DB_PASSWORD || 'Duoc2005',
+    server: process.env.DB_SERVER || 'duoc25.database.windows.net',
     database: process.env.DB_NAME || 'BrewAndBite',
+    
     options: {
-        encrypt: false,
-        trustServerCertificate: true,
+        encrypt: true, 
+        trustServerCertificate: true, // Azure SQL bắt buộc encrypt: true
         enableArithAbort: true
-        // KHÔNG có instanceName khi dùng port
     },
     pool: {
         max: 10,
@@ -51,22 +26,21 @@ const config = {
         idleTimeoutMillis: 30000
     }
 };
-*/
 
-// Tạo connection pool
 const poolPromise = new sql.ConnectionPool(config)
     .connect()
     .then(pool => {
-        console.log('✅ Đã kết nối thành công với SQL Server');
+        console.log('✅ Đã kết nối thành công với Azure SQL Database');
         return pool;
     })
     .catch(err => {
         console.error('❌ Lỗi kết nối database:', err.message);
-        throw err;
+        // In chi tiết config nếu lỗi (nhớ che pass khi chụp ảnh)
+        console.error('   User đang thử kết nối:', config.user); 
+        // throw err; // Tạm thời comment dòng này để server không crash, dễ debug
     });
 
 module.exports = {
     sql,
     poolPromise
 };
-

@@ -1,4 +1,6 @@
-const express = require('express');
+
+// routes/voucher.js
+const express = require('express'); // <<< THÊM DÒNG NÀY VÀO ĐẦU FILE
 const router = express.Router();
 const { poolPromise, sql } = require('../db');
 

@@ -17,12 +17,15 @@ const cartRouter = require('./routes/cart');
 const authRouter = require('./routes/auth');
 const voucherRouter = require('./routes/voucher');
 const userRouter = require('./routes/user')
+// const triggerDemoRouter = require('./routes/trigger-demo');
 
-// Import db để khởi tạo kết nối
+// Import db để khởi tạo kết nối - Kết nối được khởi tạo ngay khi dòng này chạy
 require('./db');
 
+// *** KHỐI CONFIG CŨ ĐÃ ĐƯỢC XÓA VÌ KHÔNG ĐƯỢC SỬ DỤNG ***
+
 const app = express();
-const PORT = process.env.PORT || 3000;
+const PORT = process.env.PORT || 3001;
 
 // Middleware
 app.use(cors());
@@ -37,6 +40,7 @@ app.use('/api/cart', cartRouter);
 app.use('/api/auth', authRouter);
 app.use('/api/voucher', voucherRouter);
 app.use('/api/user', userRouter);
+// app.use('/api/trigger-demo', triggerDemoRouter);
 
 // Frontend routes - Định nghĩa TRƯỚC static để tránh conflict
 app.get('/', (req, res) => {

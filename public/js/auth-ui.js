@@ -119,7 +119,7 @@
         if (role !== 'customer') {
             if (cartLink) cartLink.style.display = 'none';
             
-            if (role === 'manager' || role === 'admin') {
+            if (role === 'manager' || role === 'admin' || role === 'staff') {
                 const isManagePage = window.location.pathname.includes('/products/manage');
                 const manageLink = document.createElement('a');
                 manageLink.className = `nav-link nav-link-custom js-injected-link nav-link-manager ${isManagePage ? 'active' : ''}`;
