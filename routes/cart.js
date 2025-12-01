@@ -1,4 +1,5 @@
-const express = require('express');
+// routes/cart.js
+const express = require('express'); // <<< THÊM DÒNG NÀY VÀO ĐẦU FILE
 const router = express.Router();
 const { poolPromise, sql } = require('../db');
 
@@ -264,4 +265,38 @@ router.post('/checkout', async (req, res) => {
     }
 });
 
+
+
+
+// API 1: Lấy điểm tích lũy (Gọi FUNCTION)
+router.get('/loyalty/:userId', async (req, res) => {
+    try {
+        const pool = await poolPromise;
+        // Gọi Function trong câu Select
+        const result = await pool.request()
+            .input('uid', sql.Int, req.params.userId)
+            .query('SELECT dbo.fn_CalculateLoyaltyPoints(@uid) AS Points');
+        
+        res.json({ success: true, points: result.recordset[0].Points });
+    } catch (err) {
+        res.status(500).json({ success: false, message: err.message });
+    }
+});
+
+// API 2: Lấy lịch sử đơn hàng (Gọi PROCEDURE)
+router.get('/history/:userId', async (req, res) => {
+    try {
+        const pool = await poolPromise;
+        // Gọi Stored Procedure
+        const result = await pool.request()
+            .input('UserID', sql.Int, req.params.userId)
+            .execute('dbo.sp_GetCustomerHistory');
+        
+        res.json({ success: true, data: result.recordset });
+    } catch (err) {
+        res.status(500).json({ success: false, message: err.message });
+    }
+});
+
 module.exports = router;
+
