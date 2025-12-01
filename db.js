@@ -8,8 +8,8 @@ require('dotenv').config();
 
 // Cấu hình kết nối - Thử các cách khác nhau nếu gặp lỗi "Port not found"
 const config = {
-    user: process.env.DB_USER || 'Duong',
-    password: process.env.DB_PASSWORD || '123456',
+    user: process.env.DB_USER || '',
+    password: process.env.DB_PASSWORD || '',
     // CÁCH 1: Dùng instance name (cần SQL Server Browser chạy)
     // Thử các format sau theo thứ tự nếu gặp lỗi:
     // - 'localhost\\SQLEXPRESS01' (thường hoạt động tốt nhất)
