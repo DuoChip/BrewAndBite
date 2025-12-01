@@ -195,8 +195,6 @@ function showAlert(type, msg) {
     // 4. Các hàm Global
      window.editProduct = async function(id) {
         try {
-            // [MỚI] Gọi API để lấy thông tin chi tiết mới nhất từ Server
-            // Thay vì tìm trong mảng allProducts cũ
             const res = await fetch(`/api/products/${id}`);
             const data = await res.json();
 
