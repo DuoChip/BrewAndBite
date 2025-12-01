@@ -148,3 +148,61 @@ BEGIN
         THROW 52021, N'Voucher error: Mã voucher không tồn tại.', 1;
 END;
 GO
+
+-- =========================================================
+-- 4. SP_CheckLoyaltyEligibility
+-- Kiểm tra chi tiêu khách hàng để áp dụng thêm 10% giảm giá
+-- =========================================================
+
+IF OBJECT_ID('dbo.sp_CheckLoyaltyEligibility', 'P') IS NOT NULL
+    DROP PROCEDURE dbo.sp_CheckLoyaltyEligibility;
+GO
+
+CREATE PROCEDURE dbo.sp_CheckLoyaltyEligibility
+(
+    @customer_id INT,
+    @month INT,
+    @year INT,
+    @spending_threshold DECIMAL(18,2) = 1000000 -- mặc định 1m
+)
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    SELECT 
+        YEAR(o.Order_time) AS [Year],
+        MONTH(o.Order_time) AS [Month],
+
+        COUNT(DISTINCT o.Order_ID) AS Total_Orders,
+
+        SUM(
+            (i.Quantity * p.Base_price) * (1 - ISNULL(v.Discount_rate, 0))
+        ) AS Total_Spent_After_Discount,
+
+        N'ĐẠT CHỈ TIÊU - GIẢM THÊM 10%' AS Eligibility_Message
+
+    FROM dbo.[Order] o
+    
+    JOIN dbo.Paid_by pb ON o.Order_ID = pb.Order_ID
+    JOIN dbo.Payment pay ON pb.Payment_ID = pay.Payment_ID
+
+    JOIN dbo.Include i ON o.Order_ID = i.Order_ID
+    JOIN dbo.Product p ON i.Product_ID = p.Product_ID
+    
+    LEFT JOIN dbo.[Use] u ON o.Order_ID = u.Order_ID
+    LEFT JOIN dbo.Voucher v ON u.Voucher_ID = v.Voucher_ID
+
+    WHERE o.Place_Customer_ID = @customer_id
+      AND MONTH(o.Order_time) = @month
+      AND YEAR(o.Order_time) = @year
+      AND (pay.Status = N'Thành công')
+
+    GROUP BY 
+        YEAR(o.Order_time), 
+        MONTH(o.Order_time)
+
+    HAVING SUM((i.Quantity * p.Base_price) * (1 - ISNULL(v.Discount_rate, 0))) >= @spending_threshold
+
+    ORDER BY Total_Spent_After_Discount DESC;
+END
+GO

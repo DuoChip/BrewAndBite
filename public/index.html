@@ -89,6 +89,51 @@
 
     <!-- Filters -->
     <div class="filter-bar">
+            <div class="container mb-4" style="max-width: 900px;">
+            <div class="row g-2 justify-content-center align-items-center bg-white p-3 rounded-4 shadow-sm mx-auto">
+                <!-- Sắp xếp -->
+                <div class="col-auto">
+                    <label class="fw-bold small me-2"><i class="bi bi-sort-down"></i> Sắp xếp:</label>
+                </div>
+                <div class="col-md-3 col-6">
+                    <select class="form-select form-select-sm rounded-pill border-warning" id="sortBy" onchange="applyFilters()">
+                        <option value="default">Mặc định</option>
+                        <option value="price_asc">Giá: Thấp đến Cao</option>
+                        <option value="price_desc">Giá: Cao đến Thấp</option>
+                        <option value="name_asc">Tên: A-Z</option>
+                    </select>
+                </div>
+
+                <!-- Khoảng giá -->
+                <div class="col-auto ms-md-3">
+                    <label class="fw-bold small me-2"><i class="bi bi-cash"></i> Giá:</label>
+                </div>
+                <div class="col-md-2 col-4">
+                    <input type="number" id="minPrice" 
+                        class="form-control form-control-sm rounded-pill" 
+                        placeholder="Min" 
+                        step="1000" 
+                        min="0"
+                        oninput="applyFilters()">
+                </div>
+                <div class="col-auto">-</div>
+                <div class="col-md-2 col-4">
+                    <input type="number" id="maxPrice" 
+                        class="form-control form-control-sm rounded-pill" 
+                        placeholder="Max" 
+                        step="1000" 
+                        min="0"
+                        oninput="applyFilters()">
+                </div>
+                
+                <!-- NÚT XÓA FILTER -->
+                <div class="col-auto ms-2">
+                    <button class="btn btn-outline-danger btn-sm rounded-pill px-3" onclick="clearFilters()" title="Xóa bộ lọc">
+                        <i class="bi bi-eraser"></i> Xóa
+                    </button>
+                </div>
+            </div>
+        </div>
         <button class="chip active" data-category="all" onclick="filterByCategory(this)">Tất cả</button>
         <button class="chip" data-category="coffee" onclick="filterByCategory(this)">☕ Cà phê</button>
         <button class="chip" data-category="tea" onclick="filterByCategory(this)">🍵 Trà</button>
@@ -150,7 +195,6 @@
                     }
                 }
                 let url = '/api/products';
-                // [QUAN TRỌNG] Kiểm tra kỹ branchId có tồn tại không trước khi gửi
                 if (branchId && branchId !== 'null' && branchId !== 'undefined') {
                     url += `?branch_id=${branchId}`;
                 }
@@ -178,20 +222,61 @@
 
         function applyFilters() {
             const searchValue = document.getElementById('searchInput').value.trim().toLowerCase();
-            
+
+            const sortBy = document.getElementById('sortBy').value;
+            const minPrice = parseFloat(document.getElementById('minPrice').value) || 0;
+            const maxPrice = parseFloat(document.getElementById('maxPrice').value) || Infinity;
+
             filteredProducts = allProducts.filter(p => {
                 const name = (p.Product_Name || p.Name || '').toLowerCase();
                 const desc = (p.Description || '').toLowerCase();
                 
                 const matchesSearch = !searchValue || name.includes(searchValue) || desc.includes(searchValue);
-                if (currentCategory === 'all') return matchesSearch;
+                
+                let matchesCategory = true;
+                if (currentCategory !== 'all') {
+                    const keywords = categoryKeywords[currentCategory] || [];
+                    matchesCategory = keywords.some(keyword => name.includes(keyword));
+                }
 
-                // Dùng biến categoryKeywords từ file cart.js
-                const keywords = categoryKeywords[currentCategory] || [];
-                const matchesCategory = keywords.some(keyword => name.includes(keyword));
-                return matchesSearch && matchesCategory;
+                // --- Logic Giá ---
+                const price = p.Base_price || 0;
+                const matchesPrice = price >= minPrice && price <= maxPrice;
+
+                return matchesSearch && matchesCategory && matchesPrice;
+            });
+
+            filteredProducts.sort((a, b) => {
+                const priceA = a.Base_price || 0;
+                const priceB = b.Base_price || 0;
+                const nameA = (a.Product_Name || a.Name || '').toLowerCase();
+                const nameB = (b.Product_Name || b.Name || '').toLowerCase();
+
+                switch (sortBy) {
+                    case 'price_asc':
+                        return priceA - priceB;
+                    case 'price_desc':
+                        return priceB - priceA;
+                    case 'name_asc':
+                        return nameA.localeCompare(nameB);
+                    default:
+                        return 0; // Mặc định giữ nguyên thứ tự database
+                }
             });
             renderProducts();
+        }
+
+        function clearFilters() {
+            document.getElementById('sortBy').value = 'default';
+            document.getElementById('minPrice').value = '';
+            document.getElementById('maxPrice').value = '';
+            document.getElementById('searchInput').value = ''; 
+
+            currentCategory = 'all';
+            document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+            document.querySelector('.chip[data-category="all"]').classList.add('active');
+
+            applyFilters();
         }
 
         function renderProducts() {
