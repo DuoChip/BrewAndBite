@@ -2,6 +2,9 @@
 
 let userId = null;
 let currentUser = null;
+let allRegionsData = [];
+
+const getCurrentRole = () => localStorage.getItem('current_role') || 'customer';
 
 document.addEventListener('DOMContentLoaded', () => {
     // 1. Kiểm tra đăng nhập
@@ -15,6 +18,23 @@ document.addEventListener('DOMContentLoaded', () => {
     currentUser = JSON.parse(userRaw);
 
     userId = currentUser.User_ID || currentUser.user_id || currentUser.id; // Lưu ý: Lấy ID chính xác bất kể SQL trả về hoa hay thường
+    const userRole = (currentUser.original_role || currentUser.role || '').toLowerCase();
+    const currentRole = getCurrentRole();
+    if (currentRole !== 'customer') {
+        const addressTab = document.getElementById('nav-item-address');
+        const history = document.getElementById('nav-item-history')
+        if (addressTab || history) {
+            addressTab.style.display = 'none'; // Ẩn tab đi
+            history.style.display = 'none';
+        }
+        
+        // Nếu lỡ đang ở tab address thì chuyển về tab info
+        const addressContent = document.getElementById('tab-address');
+        if (addressContent && addressContent.classList.contains('active')) {
+             const triggerEl = document.querySelector('button[data-bs-target="#tab-info"]');
+             bootstrap.Tab.getInstance(triggerEl).show();
+        }
+    }
 
     if (!userId) {
         alert('Lỗi dữ liệu đăng nhập. Vui lòng đăng nhập lại.');
@@ -199,18 +219,54 @@ async function handleUpdateProfile(e) {
     }
 }
 
-// 6. Logic Add Address & Load Regions (Giữ nguyên logic cũ)
 async function loadRegions() {
     try {
         const res = await fetch('/api/user/regions');
         const data = await res.json();
-        const select = document.getElementById('regionSelect');
+        
         if (data.success) {
-            select.innerHTML = '<option value="">-- Chọn khu vực --</option>' + 
-            data.data.map(r => `<option value="${r.Region_ID}">${r.District} - ${r.Ward}</option>`).join('');
+            allRegionsData = data.data;
+
+            const uniqueDistricts = [...new Set(allRegionsData.map(item => item.District))];
+            
+            uniqueDistricts.sort();
+
+            const districtSelect = document.getElementById('districtSelect');
+            districtSelect.innerHTML = '<option value="">Chọn Quận/Huyện</option>' + 
+                uniqueDistricts.map(d => `<option value="${d}">${d}</option>`).join('');
+            districtSelect.addEventListener('change', function() {
+                loadWards(this.value);
+            });
         }
-    } catch (err) {}
+    } catch (err) {
+        console.error('Lỗi tải khu vực:', err);
+    }
 }
+
+function loadWards(districtName) {
+    const wardSelect = document.getElementById('wardSelect');
+    
+    // Reset
+    wardSelect.innerHTML = '<option value="">Chọn Phường/Xã</option>';
+    
+    if (!districtName) {
+        wardSelect.disabled = true;
+        return;
+    }
+
+    // Lọc các phường thuộc quận đã chọn
+    // Sử dụng logic sắp xếp thông minh (Phường số trước, Phường chữ sau)
+    const wards = allRegionsData
+        .filter(r => r.District === districtName)
+        .sort((a, b) => a.Ward.localeCompare(b.Ward, 'vi', { numeric: true }));
+    
+    wardSelect.innerHTML += wards.map(w => 
+        `<option value="${w.Ward}">${w.Ward}</option>`
+    ).join('');
+    
+    wardSelect.disabled = false; // Mở khóa ô Phường
+}
+
 
 async function handleAddAddress(e) {
     e.preventDefault();

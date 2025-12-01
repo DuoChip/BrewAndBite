@@ -139,10 +139,11 @@ router.post('/progress', async (req, res) => {
 
         const now = new Date();
         const pool = await poolPromise;
+        const currentMonth = now.getMonth() + 1; 
         
         const result = await pool.request()
             .input('customer_id', sql.Int, parseInt(customer_id))
-            .input('month', sql.Int, 11)
+            .input('month', sql.Int, currentMonth)
             .input('year', sql.Int, now.getFullYear())
             .execute('dbo.sp_GetLoyaltyProgress');
 

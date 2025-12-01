@@ -1,4 +1,17 @@
-﻿
+﻿USE master;
+GO
+
+IF DB_ID('BrewAndBite') IS NOT NULL
+BEGIN
+    ALTER DATABASE BrewAndBite SET SINGLE_USER WITH ROLLBACK IMMEDIATE;
+    DROP DATABASE BrewAndBite;
+END
+GO
+CREATE DATABASE BrewAndBite;
+GO
+USE BrewAndBite;
+GO
+
 -- 1. USER
 -- [FIX] Đã bỏ cột Username theo yêu cầu. Email sẽ đóng vai trò định danh.
 CREATE TABLE [User] (
@@ -40,7 +53,7 @@ CREATE TABLE Branch (
     Open_Working_Time TIME,
     Close_Working_time TIME,
     Status NVARCHAR(20),
-    Address INT FOREIGN KEY REFERENCES Address(Address_ID)
+    Address NVARCHAR(255)
 );
 
 -- 5. CATEGORY & PRODUCT & BELONG_TO

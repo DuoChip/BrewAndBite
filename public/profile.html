@@ -85,9 +85,6 @@
                             <div class="progress bg-white bg-opacity-25" style="height: 4px;">
                                 <div class="progress-bar bg-white" style="width: 0%" id="loyaltyProgress"></div>
                             </div>
-                            <small class="text-white-50 mt-1 d-block" style="font-size: 0.75rem;">
-                                <i class="bi bi-database"></i> Tính tự động bởi SQL Function
-                            </small>
                         </div>
                     </div>
                 </div>
@@ -103,12 +100,12 @@
                                 <i class="bi bi-person-gear"></i> Thông tin
                             </button>
                         </li>
-                        <li class="nav-item">
+                        <li class="nav-item" id="nav-item-address">
                             <button class="nav-link" data-bs-toggle="pill" data-bs-target="#tab-address">
                                 <i class="bi bi-geo-alt"></i> Sổ địa chỉ
                             </button>
                         </li>
-                        <li class="nav-item">
+                        <li class="nav-item" id="nav-item-history">
                             <button class="nav-link" data-bs-toggle="pill" data-bs-target="#tab-history">
                                 <i class="bi bi-clock-history"></i> Lịch sử đơn hàng
                             </button>
@@ -182,6 +179,7 @@
     </div>
 
     <!-- Modal Thêm Địa chỉ -->
+    <!-- Modal Thêm Địa chỉ -->
     <div class="modal fade" id="addAddressModal" tabindex="-1">
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content border-0 shadow rounded-4">
@@ -191,16 +189,35 @@
                 </div>
                 <div class="modal-body p-4">
                     <form id="addressForm">
-                        <div class="form-floating mb-3">
-                            <select class="form-select" id="regionSelect" required></select>
-                            <label>Khu vực / Quận</label>
+                        
+                        <!-- DÒNG NÀY CHIA 2 CỘT CHO QUẬN VÀ PHƯỜNG -->
+                        <div class="row g-2 mb-3">
+                            <div class="col-6">
+                                <div class="form-floating">
+                                    <select class="form-select" id="districtSelect" required>
+                                        <option value="">Chọn Quận/Huyện</option>
+                                        <!-- JS sẽ đổ dữ liệu vào đây -->
+                                    </select>
+                                    <label>Quận/Huyện</label>
+                                </div>
+                            </div>
+                            <div class="col-6">
+                                <div class="form-floating">
+                                    <!-- Mặc định disable cho đến khi chọn Quận -->
+                                    <select class="form-select" id="wardSelect" required disabled>
+                                        <option value="">Chọn Phường/Xã</option>
+                                    </select>
+                                    <label>Phường/Xã</label>
+                                </div>
+                            </div>
                         </div>
+
                         <div class="form-floating mb-3">
-                            <input type="text" class="form-control" id="streetInput" required>
+                            <input type="text" class="form-control" id="streetInput" placeholder="VD: Nguyễn Huệ" required>
                             <label>Tên đường</label>
                         </div>
                         <div class="form-floating mb-3">
-                            <input type="text" class="form-control" id="houseInput" required>
+                            <input type="text" class="form-control" id="houseInput" placeholder="VD: 123" required>
                             <label>Số nhà</label>
                         </div>
                         <button type="submit" class="btn btn-brand w-100">Xác nhận</button>

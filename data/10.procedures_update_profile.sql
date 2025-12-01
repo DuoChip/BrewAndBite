@@ -53,14 +53,55 @@ END;
 GO
 
 -- 3. SP Lấy danh sách địa chỉ của User
-CREATE OR ALTER PROCEDURE dbo.sp_Get_UserAddresses
+CREATE PROCEDURE dbo.sp_Get_UserAddresses
     @user_id INT
 AS
 BEGIN
-    SELECT a.Address_ID, a.House_number, a.Street_name, r.Region_Name, r.District, r.City
+    SET NOCOUNT ON;
+
+    SELECT 
+        a.Address_ID, 
+        a.House_number, 
+        a.Street_name, 
+        r.Region_Name, -- Cột này giờ đã có dữ liệu
+        r.District, 
+        r.Ward,        -- Frontend cần cột này để hiển thị dropdown
+        r.City
     FROM dbo.Has h
     JOIN dbo.Address a ON h.Has_Address = a.Address_ID
     JOIN dbo.Region r ON a.Region_ID = r.Region_ID
     WHERE h.Customer_ID = @user_id;
 END;
 GO
+
+
+CREATE PROCEDURE dbo.sp_GetCustomerHistory
+      @UserID INT
+  AS
+  BEGIN
+      SET NOCOUNT ON;
+
+      DECLARE @CustID INT;
+      SELECT @CustID = Customer_ID
+      FROM dbo.Customer
+      WHERE Customer_ID = @UserID;
+
+      SELECT
+          o.Order_ID,
+          o.Order_time,
+          ISNULL(o.Total_Amount, 0) AS Total_Amount,
+          o.Status,
+          b.Name AS BranchName,
+          STUFF((
+              SELECT N', ' + p.Name + ' (x' + CAST(i.Quantity AS NVARCHAR(10)) + ')'
+              FROM dbo.Include i
+              JOIN dbo.Product p ON i.Product_ID = p.Product_ID
+              WHERE i.Order_ID = o.Order_ID
+              FOR XML PATH(''), TYPE
+          ).value('.', 'NVARCHAR(MAX)'), 1, 2, '') AS ProductList
+      FROM dbo.[Order] o  -- Note: [Order] if reserved word
+      LEFT JOIN dbo.Branch b ON o.Branch_ID = b.Branch_ID  -- LEFT if no branch
+      WHERE o.Place_Customer_ID = @UserID  -- Direct: assumes User_ID == Customer_ID
+      ORDER BY o.Order_time DESC;
+  END;
+  GO

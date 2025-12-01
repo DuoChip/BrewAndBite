@@ -96,7 +96,7 @@ router.post('/items', async (req, res) => {
             .input('customer_id', sql.Int, customer_id)
             .input('product_id', sql.Int, product_id)
             .input('quantity', sql.Int, quantity)
-            .input('branch_id', sql.Int, branch_id || 1) // Default branch 1 nếu chưa chọn
+            .input('branch_id', sql.Int, branch_id || 1)
             .execute('sp_Cart_AddItem');
 
         res.json({ success: true, message: 'Đã thêm vào giỏ hàng' });
@@ -272,16 +272,37 @@ router.post('/checkout', async (req, res) => {
 router.get('/loyalty/:userId', async (req, res) => {
     try {
         const pool = await poolPromise;
-        // Gọi Function trong câu Select
+
+        const userId = req.params.userId;
+
+        const startDate = req.query.start ? new Date(req.query.start) : null;
+        const endDate = req.query.end ? new Date(req.query.end) : null;
+
         const result = await pool.request()
-            .input('uid', sql.Int, req.params.userId)
-            .query('SELECT dbo.fn_CalculateLoyaltyPoints(@uid) AS Points');
-        
-        res.json({ success: true, points: result.recordset[0].Points });
+            .input('customer_id', sql.Int, userId)
+            .input('start_date', sql.DateTime2, startDate)   
+            .input('end_date', sql.DateTime2, endDate)      
+            .query(`
+                SELECT dbo.fn_CalculateLoyaltyPoints(
+                    @customer_id,
+                    @start_date,
+                    @end_date
+                ) AS Points
+            `);
+
+        res.json({
+            success: true,
+            points: result.recordset[0].Points,
+            start_date: startDate,
+            end_date: endDate
+        });
+
     } catch (err) {
+        console.error("Loyalty Error:", err);
         res.status(500).json({ success: false, message: err.message });
     }
 });
+
 
 // API 2: Lấy lịch sử đơn hàng (Gọi PROCEDURE)
 router.get('/history/:userId', async (req, res) => {

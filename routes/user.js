@@ -151,23 +151,17 @@ module.exports = router;
 router.get('/loyalty/:userId', async (req, res) => {
     try {
         const pool = await poolPromise;
-        
-        // Logic:
-        // 1. Nhận @uid là User_ID từ Web gửi lên.
-        // 2. Dùng subquery (SELECT Customer_ID...) để tìm ra mã khách hàng.
-        // 3. Truyền mã khách hàng đó vào hàm dbo.fn_CalculateLoyaltyPoints.
-        
         const result = await pool.request()
-            .input('uid', sql.Int, req.params.userId)
+            .input('customer_id', sql.Int, req.params.userId)  // Direct: User_ID == Customer_ID
+            .input('start_date', sql.DateTime2, null)
+            .input('end_date', sql.DateTime2, null)
             .query(`
                 SELECT dbo.fn_CalculateLoyaltyPoints(
-                    (SELECT Customer_ID FROM dbo.Customer WHERE User_ID = @uid)
+                    @customer_id, @start_date, @end_date
                 ) AS Points
             `);
-        
-        // Xử lý kết quả trả về (nếu null thì là 0)
+
         const points = (result.recordset[0] && result.recordset[0].Points) ? result.recordset[0].Points : 0;
-        
         res.json({ success: true, points: points });
     } catch (err) {
         console.error("Loyalty Error:", err);

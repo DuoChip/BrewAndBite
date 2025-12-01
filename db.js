@@ -21,7 +21,7 @@ const config = {
     
     options: {
         encrypt: true, 
-        trustServerCertificate: true, // Azure SQL bắt buộc encrypt: true
+        trustServerCertificate: true, // SQL bắt buộc encrypt: true
         enableArithAbort: true
     },
     pool: {
@@ -34,7 +34,7 @@ const config = {
 const poolPromise = new sql.ConnectionPool(config)
     .connect()
     .then(pool => {
-        console.log('✅ Đã kết nối thành công với Azure SQL Database');
+        console.log('✅ Đã kết nối thành công với SQL Database');
         return pool;
     })
     .catch(err => {

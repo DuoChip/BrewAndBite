@@ -15,60 +15,40 @@ RETURNS INT
 AS
 BEGIN
     DECLARE @total_points INT = 0;
-    DECLARE @order_total DECIMAL(12,2);
-    DECLARE @points_earned INT;
-    DECLARE @current_order_id INT;
     
-    -- Kiểm tra tham số
-    IF @customer_id IS NULL OR @customer_id <= 0 RETURN 0;
-    
-    -- Mặc định 30 ngày gần nhất
-    IF @start_date IS NULL SET @start_date = DATEADD(DAY, -30, GETDATE());
-    IF @end_date IS NULL SET @end_date = GETDATE();
-    
-    IF NOT EXISTS (SELECT 1 FROM dbo.Customer WHERE Customer_ID = @customer_id) RETURN 0;
-    
-    -- Khai báo CURSOR
-    DECLARE order_cursor CURSOR FOR
+    -- Mặc định khoảng thời gian nếu để NULL (Lấy từ năm 2000 đến tương lai xa)
+    IF @start_date IS NULL SET @start_date = '2000-01-01';
+    IF @end_date IS NULL SET @end_date = '2099-12-31';
+
+    -- Tính toán dựa trên SET-BASED (Nhanh hơn dùng CURSOR)
+    SELECT @total_points = SUM(OrderPoints)
+    FROM (
         SELECT 
-            o.Order_ID,
-            -- [SỬA] Tính tổng tiền bằng cách JOIN Include và Product
-            ISNULL((
-                SELECT SUM(i.Quantity * p.Base_price) 
-                FROM dbo.Include i
-                JOIN dbo.Product p ON i.Product_ID = p.Product_ID
-                WHERE i.Order_ID = o.Order_ID
-            ), 0) AS order_total
+            -- 1. Tính tổng tiền hàng TRƯỚC VOUCHER (Quantity * Base_price)
+            -- 2. Chia 10000 và LÀM TRÒN XUỐNG (FLOOR)
+            CAST(FLOOR(SUM(i.Quantity * p.Base_price) / 10000) AS INT) 
+            + 
+            -- 3. Cộng điểm thưởng Bonus (nếu có logic thưởng thêm)
+            -- Ví dụ: Đơn > 500k tặng thêm 30 điểm, > 200k tặng thêm 10 điểm
+            CASE 
+                WHEN SUM(i.Quantity * p.Base_price) >= 500000 THEN 30
+                WHEN SUM(i.Quantity * p.Base_price) >= 200000 THEN 10
+                ELSE 0 
+            END AS OrderPoints
+
         FROM dbo.[Order] o
+        JOIN dbo.Include i ON o.Order_ID = i.Order_ID
+        JOIN dbo.Product p ON i.Product_ID = p.Product_ID
         WHERE o.Place_Customer_ID = @customer_id
-            AND o.Order_time BETWEEN @start_date AND @end_date
-            AND o.Status = N'hoàn thành'
-        ORDER BY o.Order_time;
-    
-    OPEN order_cursor;
-    FETCH NEXT FROM order_cursor INTO @current_order_id, @order_total;
-    
-    WHILE @@FETCH_STATUS = 0
-    BEGIN
-        -- Logic tính điểm: 10k = 1 điểm
-        SET @points_earned = CAST(@order_total / 10000.0 AS INT);
-        
-        -- Logic thưởng thêm
-        IF @order_total >= 200000 SET @points_earned = @points_earned + 10;
-        IF @order_total >= 500000 SET @points_earned = @points_earned + 30;
-        
-        -- Cộng dồn
-        SET @total_points = @total_points + @points_earned;
-        
-        FETCH NEXT FROM order_cursor INTO @current_order_id, @order_total;
-    END
-    
-    CLOSE order_cursor;
-    DEALLOCATE order_cursor;
-    
-    RETURN @total_points;
+          AND o.Status IN (N'đã đặt', 'completed') -- Chỉ tính đơn đã chốt
+          AND o.Order_time BETWEEN @start_date AND @end_date
+        GROUP BY o.Order_ID
+    ) AS CalculatedPoints;
+
+    RETURN ISNULL(@total_points, 0);
 END;
 GO
+
 
 -- =============================================
 -- HÀM 2: Tính thực thu của đơn hàng (sau khi trừ Voucher)

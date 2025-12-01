@@ -158,12 +158,12 @@ IF OBJECT_ID('dbo.sp_CheckLoyaltyEligibility', 'P') IS NOT NULL
     DROP PROCEDURE dbo.sp_CheckLoyaltyEligibility;
 GO
 
-CREATE PROCEDURE dbo.sp_CheckLoyaltyEligibility
+CREATE OR ALTER PROCEDURE dbo.sp_CheckLoyaltyEligibility
 (
     @customer_id INT,
     @month INT,
     @year INT,
-    @spending_threshold DECIMAL(18,2) = 1000000 -- mặc định 1m
+    @spending_threshold DECIMAL(18,2) = 1000000
 )
 AS
 BEGIN
@@ -172,20 +172,17 @@ BEGIN
     SELECT 
         YEAR(o.Order_time) AS [Year],
         MONTH(o.Order_time) AS [Month],
-
         COUNT(DISTINCT o.Order_ID) AS Total_Orders,
 
+        -- [SỬA LỖI]: Chia 100.0 để ra phần trăm (VD: 10/100 = 0.1)
+        -- Và bỏ JOIN Payment để tránh mất dữ liệu
         SUM(
-            (i.Quantity * p.Base_price) * (1 - ISNULL(v.Discount_rate, 0))
+            (i.Quantity * p.Base_price) * (1 - ISNULL(v.Discount_rate, 0) / 100.0)
         ) AS Total_Spent_After_Discount,
 
         N'ĐẠT CHỈ TIÊU - GIẢM THÊM 10%' AS Eligibility_Message
 
     FROM dbo.[Order] o
-    
-    JOIN dbo.Paid_by pb ON o.Order_ID = pb.Order_ID
-    JOIN dbo.Payment pay ON pb.Payment_ID = pay.Payment_ID
-
     JOIN dbo.Include i ON o.Order_ID = i.Order_ID
     JOIN dbo.Product p ON i.Product_ID = p.Product_ID
     
@@ -195,14 +192,57 @@ BEGIN
     WHERE o.Place_Customer_ID = @customer_id
       AND MONTH(o.Order_time) = @month
       AND YEAR(o.Order_time) = @year
-      AND (pay.Status = N'Thành công')
+      AND o.Status IN (N'đã đặt', 'completed') -- Chỉ cần đã đặt là tính
 
     GROUP BY 
         YEAR(o.Order_time), 
         MONTH(o.Order_time)
 
-    HAVING SUM((i.Quantity * p.Base_price) * (1 - ISNULL(v.Discount_rate, 0))) >= @spending_threshold
+    HAVING SUM((i.Quantity * p.Base_price) * (1 - ISNULL(v.Discount_rate, 0) / 100.0)) >= @spending_threshold
 
     ORDER BY Total_Spent_After_Discount DESC;
+END
+GO
+
+-- =========================================================
+-- 5. SP_GetLoyaltyProgress
+-- Lấy tổng chi tiêu hiện tại để vẽ Progress Bar
+-- =========================================================
+
+IF OBJECT_ID('dbo.sp_GetLoyaltyProgress', 'P') IS NOT NULL
+    DROP PROCEDURE dbo.sp_GetLoyaltyProgress;
+GO
+
+CREATE OR ALTER PROCEDURE dbo.sp_GetLoyaltyProgress
+(
+    @customer_id INT,
+    @month INT,
+    @year INT
+)
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    SELECT 
+        ISNULL(SUM(
+            -- Tính tiền sau giảm giá
+            (i.Quantity * p.Base_price) * (1 - ISNULL(v.Discount_rate, 0) / 100.0)
+        ), 0) AS Current_Spending
+
+    FROM dbo.[Order] o
+    JOIN dbo.Include i ON o.Order_ID = i.Order_ID
+    JOIN dbo.Product p ON i.Product_ID = p.Product_ID
+    
+    -- [SỬA LỖI QUAN TRỌNG]: BỎ JOIN Payment và Paid_by
+    -- Vì đơn hàng trên web chưa sinh ra record thanh toán, dùng INNER JOIN sẽ mất dữ liệu.
+    -- Chỉ cần check Status của Order là đủ.
+    
+    LEFT JOIN dbo.[Use] u ON o.Order_ID = u.Order_ID
+    LEFT JOIN dbo.Voucher v ON u.Voucher_ID = v.Voucher_ID
+
+    WHERE o.Place_Customer_ID = @customer_id
+      AND MONTH(o.Order_time) = @month
+      AND YEAR(o.Order_time) = @year
+      AND o.Status IN (N'đã đặt', 'completed');
 END
 GO

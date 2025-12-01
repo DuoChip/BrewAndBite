@@ -213,23 +213,47 @@ GO
   Thủ tục Chốt đơn (Checkout)
   Chuyển trạng thái từ 'trong giỏ' -> 'đã đặt'
 ============================================================*/
-CREATE OR ALTER PROCEDURE dbo.sp_Checkout_Order
+CREATE PROCEDURE dbo.sp_Checkout_Order
     @order_id INT
 AS
 BEGIN
     SET NOCOUNT ON;
 
+    -- 1. Kiểm tra đơn hàng tồn tại và đang trong giỏ
     IF NOT EXISTS (SELECT 1 FROM dbo.[Order] WHERE Order_ID = @order_id AND Status = N'trong giỏ')
     BEGIN
         THROW 51009, N'Đơn hàng không tồn tại hoặc đã được đặt trước đó.', 1;
     END
 
-    -- Cập nhật trạng thái và thời gian đặt hàng chính xác
-    UPDATE dbo.[Order]
-    SET Status = N'đã đặt', -- Chuyển sang trạng thái chính thức
-        Order_time = SYSUTCDATETIME()
+    -- 2. Lấy Customer_ID từ đơn hàng
+    DECLARE @customer_id INT;
+    SELECT @customer_id = Place_Customer_ID
+    FROM dbo.[Order]
     WHERE Order_ID = @order_id;
 
-    SELECT N'Đặt hàng thành công!' AS message;
-END
+    -- 3. Cập nhật trạng thái đơn hàng
+    UPDATE dbo.[Order]
+    SET Status = N'đã đặt', 
+        Order_time = GETDATE()
+    WHERE Order_ID = @order_id;
+
+    -- 4. Tính điểm loyalty từ hàm
+    DECLARE @loyalty_points INT;
+
+    SELECT @loyalty_points = Loyalty_points
+    FROM dbo.Customer
+    WHERE Customer_ID = @customer_id;
+
+    -- Tính tổng điểm mới
+    SET @loyalty_points = dbo.fn_CalculateLoyaltyPoints(@customer_id,NULL, NULL);
+
+    -- 5. Cập nhật Loyalty_points
+    UPDATE dbo.Customer
+    SET Loyalty_points = @loyalty_points
+    WHERE Customer_ID = @customer_id;
+
+    -- 6. Trả về thông báo
+    SELECT 
+        N'Đặt hàng thành công!' AS Message;
+END;
 GO
