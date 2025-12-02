@@ -89,45 +89,64 @@ router.get('/info/:code', async (req, res) => {
 
 
 // Kiểm tra đủ điều kiện nhận thưởng VIP discount thêm 10%, Được nhớ gọi hàm này để check và tự động apply thêm voucher VIP_LOYALTY nếu đủ điều kiện
+// router.post('/check-loyalty', async (req, res) => {
+//     try {
+//         const { customer_id, month, year } = req.body;
+
+//         const now = new Date();
+//         const checkMonth = month || (now.getMonth() + 1); // JS getMonth() trả về 0-11 nên phải +1
+//         const checkYear = year || now.getFullYear();
+
+//         if (!customer_id) {
+//             return res.status(400).json({ success: false, message: 'Thiếu customer_id' });
+//         }
+
+//         const pool = await poolPromise;
+        
+//         const result = await pool.request()
+//             .input('customer_id', sql.Int, parseInt(customer_id))
+//             .input('month', sql.Int, parseInt(checkMonth))
+//             .input('year', sql.Int, parseInt(checkYear))
+//             .input('spending_threshold', sql.Decimal(18, 2), 1000000) // override mức tiền chỉ tiêu, mặc định 1 triệu
+//             .execute('dbo.sp_CheckLoyaltyEligibility');
+
+//         // Nếu SP trả về dòng dữ liệu -> Đủ điều kiện
+//         if (result.recordset.length > 0) {
+//             res.json({
+//                 success: true,
+//                 eligible: true, 
+//                 data: result.recordset[0] 
+//             });
+//         } else {
+//             // Nếu SP không trả về gì -> Chưa đủ điều kiện
+//             res.json({
+//                 success: true,
+//                 eligible: false,
+//                 message: 'Chưa đạt mức chi tiêu yêu cầu trong tháng này.'
+//             });
+//         }
+
+//     } catch (err) {
+//         console.error('Lỗi check-loyalty:', err);
+//         res.status(500).json({ success: false, message: err.message });
+//     }
+// });
+
+
+// API Check Loyalty (Đã được rút gọn nhờ Helper)
 router.post('/check-loyalty', async (req, res) => {
     try {
-        const { customer_id, month, year } = req.body;
-
-        const now = new Date();
-        const checkMonth = month || (now.getMonth() + 1); // JS getMonth() trả về 0-11 nên phải +1
-        const checkYear = year || now.getFullYear();
-
-        if (!customer_id) {
-            return res.status(400).json({ success: false, message: 'Thiếu customer_id' });
-        }
-
-        const pool = await poolPromise;
+        const { customer_id } = req.body;
         
-        const result = await pool.request()
-            .input('customer_id', sql.Int, parseInt(customer_id))
-            .input('month', sql.Int, parseInt(checkMonth))
-            .input('year', sql.Int, parseInt(checkYear))
-            .input('spending_threshold', sql.Decimal(18, 2), 1000000) // override mức tiền chỉ tiêu, mặc định 1 triệu
-            .execute('dbo.sp_CheckLoyaltyEligibility');
+        // Gọi hàm dùng chung
+        const isEligible = await checkVipStatus(customer_id);
 
-        // Nếu SP trả về dòng dữ liệu -> Đủ điều kiện
-        if (result.recordset.length > 0) {
-            res.json({
-                success: true,
-                eligible: true, 
-                data: result.recordset[0] 
-            });
+        if (isEligible) {
+            res.json({ success: true, eligible: true, message: 'Đủ điều kiện VIP' });
         } else {
-            // Nếu SP không trả về gì -> Chưa đủ điều kiện
-            res.json({
-                success: true,
-                eligible: false,
-                message: 'Chưa đạt mức chi tiêu yêu cầu trong tháng này.'
-            });
+            res.json({ success: true, eligible: false, message: 'Chưa đủ điều kiện' });
         }
-
     } catch (err) {
-        console.error('Lỗi check-loyalty:', err);
         res.status(500).json({ success: false, message: err.message });
     }
 });

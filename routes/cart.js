@@ -2,6 +2,8 @@
 const express = require('express'); // <<< THÊM DÒNG NÀY VÀO ĐẦU FILE
 const router = express.Router();
 const { poolPromise, sql } = require('../db');
+const { checkVipStatus } = require('../utils/loyaltyHelper'); 
+
 
 const parseItemKey = (key = '') => {
     if (!key) return null;
@@ -17,71 +19,68 @@ const parseItemKey = (key = '') => {
 
 // GET /api/cart?customer_id=1
 router.get('/', async (req, res) => {
-    const customerId = parseInt(req.query.customer_id || '0', 10);
-    if (!customerId) return res.status(400).json({ success: false, message: 'customer_id missing' });
+    const userIdInput = parseInt(req.query.customer_id || '0', 10);
+    if (!userIdInput) return res.status(400).json({ success: false, message: 'Missing ID' });
 
     try {
         const pool = await poolPromise;
-        const result = await pool.request()
-            .input('customer_id', sql.Int, customerId)
+        
+        // 1. Lấy danh sách món
+        const cartResult = await pool.request()
+            .input('customer_id', sql.Int, userIdInput)
             .execute('sp_Cart_GetItems');
 
-        const items = result.recordset || [];
+        const items = cartResult.recordset || [];
         const cartId = items[0]?.order_id || null;
         
+        const subtotal = items.reduce((acc, item) => acc + Number(item.line_total || 0), 0);
+
+        let dbFinalTotal = subtotal; 
         let voucherInfo = null;
+        let isVip = false;
+
         if (cartId) {
-            // Lấy voucher từ bảng [Use] (liên kết N-1 với Order)
-            const voucherRes = await pool.request()
-                .input('order_id', sql.Int, cartId)
+            // 2. Query lấy thông tin Order & Voucher từ DB
+            const orderInfoRes = await pool.request()
+                .input('oid', sql.Int, cartId)
                 .query(`
-                    SELECT v.Voucher_ID, v.Name AS voucher_code, v.Discount_rate 
-                    FROM dbo.[Use] u
-                    JOIN dbo.Voucher v ON u.Voucher_ID = v.Voucher_ID
-                    WHERE u.Order_ID = @order_id
+                    SELECT Total_Amount FROM dbo.[Order] WHERE Order_ID = @oid;
+                    SELECT v.Name, v.Discount_rate FROM dbo.[Use] u JOIN dbo.Voucher v ON u.Voucher_ID = v.Voucher_ID WHERE u.Order_ID = @oid;
                 `);
             
-            if (voucherRes.recordset.length > 0) {
-                const v = voucherRes.recordset[0];
-                voucherInfo = {
-                    voucher_id: v.Voucher_ID,
-                    voucher_code: v.voucher_code,
-                    discount_rate: Number(v.Discount_rate || 0)
-                };
+            if (orderInfoRes.recordsets[0].length > 0) dbFinalTotal = orderInfoRes.recordsets[0][0].Total_Amount;
+            if (orderInfoRes.recordsets[1].length > 0) {
+                voucherInfo = { voucher_code: orderInfoRes.recordsets[1][0].Name, discount_rate: orderInfoRes.recordsets[1][0].Discount_rate };
             }
+
+            // 3. TẬN DỤNG HÀM HELPER (TÁI SỬ DỤNG LOGIC)
+            // Không cần viết lại câu lệnh execute SP dài dòng
+            isVip = await checkVipStatus(userIdInput);
         }
-        
-        // Tính toán Summary (Dynamic Calculation)
-        const summary = items.reduce((acc, item) => {
-            acc.totalItems += item.quantity;
-            acc.subtotal += Number(item.line_total || 0); // line_total từ SP = qty * base_price
-            return acc;
-        }, { totalItems: 0, subtotal: 0 });
-        
-        // Tính giảm giá dựa trên Subtotal hiện tại
-        if (voucherInfo && voucherInfo.discount_rate > 0) {
-            summary.discount = (summary.subtotal * voucherInfo.discount_rate) / 100;
-            summary.total = summary.subtotal - summary.discount;
-        } else {
-            summary.discount = 0;
-            summary.total = summary.subtotal;
-        }
-        
-        if (summary.total < 0) summary.total = 0;
+
+        const finalDisplayTotal = (cartId && dbFinalTotal !== undefined) ? dbFinalTotal : subtotal;
 
         res.json({
             success: true,
-            customerId,
+            customerId: userIdInput,
             cartId,
-            summary,
+            isVip, // <--- Kết quả từ Helper
+            summary: {
+                totalItems: items.reduce((acc, item) => acc + item.quantity, 0),
+                subtotal: subtotal,
+                total: finalDisplayTotal
+            },
             items,
             voucher: voucherInfo
         });
+
     } catch (err) {
         console.error('Cart GET error:', err);
         res.status(500).json({ success: false, message: err.message });
     }
 });
+
+
 
 // POST /api/cart/items
 router.post('/items', async (req, res) => {

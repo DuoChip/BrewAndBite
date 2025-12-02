@@ -40,11 +40,17 @@ BEGIN
 END;
 GO
 
+USE BrewAndBite;
+GO
+
+
+
 -- =============================================================
--- TRIGGER 2: trg_Update_Order_Total
--- MỤC ĐÍCH: Tự động tính tổng tiền đơn hàng khi thêm/sửa/xóa món.
--- BẢNG LIÊN QUAN: Include (Chi tiết đơn) -> [Order] (Đơn hàng)
--- LOGIC: Total = SUM(Quantity * Base_price)
+-- TRIGGER: trg_Update_Order_Total (PHIÊN BẢN PRO)
+-- MỤC ĐÍCH: 
+-- 1. Tính tổng tiền hàng (Subtotal).
+-- 2. Tự động kiểm tra lịch sử chi tiêu tháng này -> Nếu > 1tr -> Giảm 10%.
+-- 3. Tự động kiểm tra Voucher -> Giảm tiếp %.
 -- =============================================================
 CREATE OR ALTER TRIGGER trg_Update_Order_Total
 ON dbo.Include
@@ -53,74 +59,105 @@ AS
 BEGIN
     SET NOCOUNT ON;
 
-    -- Danh sách các Order_ID bị ảnh hưởng
+    -- 1. Xác định danh sách các Order_ID bị ảnh hưởng
     DECLARE @AffectedOrders TABLE (OrderID INT);
 
-    INSERT INTO @AffectedOrders
-        (OrderID)
-            SELECT Order_ID
-        FROM inserted
+    INSERT INTO @AffectedOrders (OrderID)
+    SELECT Order_ID FROM inserted
     UNION
-        SELECT Order_ID
-        FROM deleted;
+    SELECT Order_ID FROM deleted;
 
-    -- Tự động cập nhật lại Total_Base_Price trong bảng [Order] (nếu có cột này)
-    -- Lưu ý: Trong schema bạn gửi bảng [Order] chưa có cột Total_Price
-    -- Ta sẽ cập nhật cột tạm hoặc giả định bạn đã thêm cột này.
-    -- Nếu chưa có, hãy chạy lệnh: ALTER TABLE [Order] ADD Total_Amount DECIMAL(12,2) DEFAULT 0;
-
-    -- Ở đây tôi dùng cột 'Total_Amount' (giả định) vì schema gốc ko thấy cột tiền trong Order.
-    -- Nếu bạn muốn dùng truy vấn view thì ko cần trigger này. 
-    -- Nhưng đề bài yêu cầu trigger tính thuộc tính dẫn xuất, nên ta CẦN cột này.
-
+    -- 2. Tính toán và Cập nhật (Sử dụng kỹ thuật CROSS APPLY để tính từng bước)
     UPDATE o
-    SET o.Status = o.Status -- Dummy update để kích hoạt trigger khác nếu có
-    -- Ví dụ thực tế:
-    -- SET o.Total_Amount = (
-    --    SELECT ISNULL(SUM(i.Quantity * p.Base_price), 0)
-    --    FROM dbo.Include i
-    --    JOIN dbo.Product p ON i.Product_ID = p.Product_ID
-    --    WHERE i.Order_ID = o.Order_ID
-    -- )
+    SET o.Total_Amount = FinalCalc.FinalPrice
     FROM dbo.[Order] o
-        JOIN @AffectedOrders aff ON o.Order_ID = aff.OrderID;
+    JOIN @AffectedOrders aff ON o.Order_ID = aff.OrderID
+    
+    -- BƯỚC A: Tính các thông số cơ bản
+    CROSS APPLY (
+        SELECT 
+            -- A1. Tổng tiền hàng (Giá gốc x Số lượng)
+            Subtotal = ISNULL((
+                SELECT SUM(i.Quantity * p.Base_price)
+                FROM dbo.Include i
+                JOIN dbo.Product p ON i.Product_ID = p.Product_ID
+                WHERE i.Order_ID = o.Order_ID
+            ), 0),
+
+            -- A2. Tổng chi tiêu của khách trong tháng này (Chỉ tính đơn đã hoàn thành)
+            MonthSpending = ISNULL((
+                SELECT SUM(ord.Total_Amount)
+                FROM dbo.[Order] ord
+                WHERE ord.Place_Customer_ID = o.Place_Customer_ID -- Cùng khách hàng
+                  AND ord.Status IN (N'đã đặt', 'completed')                  -- Đơn đã chốt
+                  AND ord.Order_ID <> o.Order_ID                  -- Không tính đơn đang mua
+                  AND MONTH(ord.Order_time) = MONTH(GETDATE())    -- Cùng tháng
+                  AND YEAR(ord.Order_time) = YEAR(GETDATE())      -- Cùng năm
+            ), 0),
+
+            -- A3. Lấy % Voucher (Nếu có áp dụng)
+            VoucherPercent = ISNULL((
+                SELECT TOP 1 v.Discount_rate
+                FROM dbo.[Use] u
+                JOIN dbo.Voucher v ON u.Voucher_ID = v.Voucher_ID
+                WHERE u.Order_ID = o.Order_ID
+            ), 0)
+    ) AS RawData
+
+    -- BƯỚC B: Tính giá sau khi xét duyệt VIP (Mặc định giảm 10% nếu > 1 triệu)
+    CROSS APPLY (
+        SELECT 
+            PriceAfterVIP = CASE 
+                WHEN RawData.MonthSpending >= 1000000 THEN RawData.Subtotal * 0.9 -- Giảm 10%
+                ELSE RawData.Subtotal -- Giữ nguyên
+            END
+    ) AS VipCalc
+
+    -- BƯỚC C: Tính giá cuối cùng (Trừ tiếp Voucher trên giá đã giảm VIP)
+    CROSS APPLY (
+        SELECT 
+            FinalPrice = VipCalc.PriceAfterVIP * (1 - (RawData.VoucherPercent / 100.0))
+    ) AS FinalCalc;
+    
 END;
 GO
 
--- Bổ sung cột Total_Amount cho bảng Order để Trigger 2 hoạt động
-IF NOT EXISTS (SELECT *
-FROM sys.columns
-WHERE object_id = OBJECT_ID(N'[dbo].[Order]') AND name = 'Total_Amount')
-BEGIN
-    ALTER TABLE [dbo].[Order] ADD Total_Amount DECIMAL(12,2) DEFAULT 0;
-END
-GO
-
--- Cập nhật lại Trigger 2 sau khi có cột
-CREATE OR ALTER TRIGGER trg_Update_Order_Total
-ON dbo.Include
-AFTER INSERT, UPDATE, DELETE
+-- =============================================================
+-- TRIGGER PHỤ: Cập nhật tiền khi Thêm/Xóa Voucher
+-- =============================================================
+CREATE OR ALTER TRIGGER trg_Voucher_Update_Total
+ON dbo.[Use]
+AFTER INSERT, DELETE
 AS
 BEGIN
     SET NOCOUNT ON;
 
+    -- Lấy Order_ID bị ảnh hưởng
     DECLARE @AffectedOrders TABLE (OrderID INT);
-    INSERT INTO @AffectedOrders
-        (OrderID)
-            SELECT Order_ID
-        FROM inserted
-    UNION
-        SELECT Order_ID
-        FROM deleted;
+    INSERT INTO @AffectedOrders (OrderID) SELECT Order_ID FROM inserted
+    UNION SELECT Order_ID FROM deleted;
 
+    -- Copy logic tính toán y hệt trigger trên (Update Joined)
     UPDATE o
-    SET o.Total_Amount = (
-        SELECT ISNULL(SUM(i.Quantity * p.Base_price), 0)
-    FROM dbo.Include i
-        JOIN dbo.Product p ON i.Product_ID = p.Product_ID
-    WHERE i.Order_ID = o.Order_ID
-    )
+    SET o.Total_Amount = FinalCalc.FinalPrice
     FROM dbo.[Order] o
-        JOIN @AffectedOrders aff ON o.Order_ID = aff.OrderID;
+    JOIN @AffectedOrders aff ON o.Order_ID = aff.OrderID
+    CROSS APPLY (
+        SELECT 
+            Subtotal = ISNULL((SELECT SUM(i.Quantity * p.Base_price) FROM dbo.Include i JOIN dbo.Product p ON i.Product_ID = p.Product_ID WHERE i.Order_ID = o.Order_ID), 0),
+            MonthSpending = ISNULL((SELECT SUM(ord.Total_Amount) FROM dbo.[Order] ord WHERE ord.Place_Customer_ID = o.Place_Customer_ID AND ord.Status IN (N'đã đặt', 'completed')  AND ord.Order_ID <> o.Order_ID AND MONTH(ord.Order_time) = MONTH(GETDATE()) AND YEAR(ord.Order_time) = YEAR(GETDATE())), 0),
+            VoucherPercent = ISNULL((SELECT TOP 1 v.Discount_rate FROM dbo.[Use] u JOIN dbo.Voucher v ON u.Voucher_ID = v.Voucher_ID WHERE u.Order_ID = o.Order_ID), 0)
+    ) AS RawData
+    CROSS APPLY (
+        SELECT PriceAfterVIP = CASE WHEN RawData.MonthSpending >= 1000000 THEN RawData.Subtotal * 0.9 ELSE RawData.Subtotal END
+    ) AS VipCalc
+    CROSS APPLY (
+        SELECT FinalPrice = VipCalc.PriceAfterVIP * (1 - (RawData.VoucherPercent / 100.0))
+    ) AS FinalCalc;
 END;
+GO
+
+UPDATE o
+SET o.Status = o.Status -- Dummy update để kích hoạt trigger chạy lại cho toàn bộ bảng
+FROM dbo.[Order] o;
 GO

@@ -9,19 +9,15 @@ console.log('Server:', process.env.DB_SERVER);
 console.log('-----------------------');
 
 const config = {
-    user: process.env.DB_USER || '',
-    password: process.env.DB_PASSWORD || '',
-    // CÁCH 1: Dùng instance name (cần SQL Server Browser chạy)
-    // Thử các format sau theo thứ tự nếu gặp lỗi:
-    // - 'localhost\\SQLEXPRESS01' (thường hoạt động tốt nhất)
-    // - '(local)\\SQLEXPRESS01'
-    // - 'LAPTOP-IN10G1MK\\SQLEXPRESS01' (tên máy tính của bạn)
-    server: process.env.DB_SERVER || 'localhost',
+    // Ưu tiên lấy từ .env, nếu không có thì lấy chuỗi cứng (nhưng phải đúng tên user, ko dùng email)
+    user: process.env.DB_USER || 'CloudSA4ab5e19f', 
+    password: process.env.DB_PASSWORD || 'Duoc2005',
+    server: process.env.DB_SERVER || 'duoc25.database.windows.net',
     database: process.env.DB_NAME || 'BrewAndBite',
     
     options: {
         encrypt: true, 
-        trustServerCertificate: true, // SQL bắt buộc encrypt: true
+        trustServerCertificate: true, // Azure SQL bắt buộc encrypt: true
         enableArithAbort: true
     },
     pool: {
@@ -34,7 +30,7 @@ const config = {
 const poolPromise = new sql.ConnectionPool(config)
     .connect()
     .then(pool => {
-        console.log('✅ Đã kết nối thành công với SQL Database');
+        console.log('✅ Đã kết nối thành công với Azure SQL Database');
         return pool;
     })
     .catch(err => {
