@@ -213,47 +213,93 @@ GO
   Thủ tục Chốt đơn (Checkout)
   Chuyển trạng thái từ 'trong giỏ' -> 'đã đặt'
 ============================================================*/
-CREATE PROCEDURE dbo.sp_Checkout_Order
+CREATE OR ALTER PROCEDURE dbo.sp_Checkout_Order
     @order_id INT
 AS
 BEGIN
     SET NOCOUNT ON;
+    SET XACT_ABORT ON; -- Tự động Rollback nếu có lỗi bất kỳ
 
-    -- 1. Kiểm tra đơn hàng tồn tại và đang trong giỏ
-    IF NOT EXISTS (SELECT 1 FROM dbo.[Order] WHERE Order_ID = @order_id AND Status = N'trong giỏ')
-    BEGIN
-        THROW 51009, N'Đơn hàng không tồn tại hoặc đã được đặt trước đó.', 1;
-    END
+    BEGIN TRANSACTION;
 
-    -- 2. Lấy Customer_ID từ đơn hàng
-    DECLARE @customer_id INT;
-    SELECT @customer_id = Place_Customer_ID
-    FROM dbo.[Order]
-    WHERE Order_ID = @order_id;
+    BEGIN TRY
+        -- 1. Kiểm tra đơn hàng tồn tại và đang trong giỏ
+        -- Đồng thời lấy luôn Branch_ID và Customer_ID để dùng bên dưới
+        DECLARE @branch_id INT;
+        DECLARE @customer_id INT;
 
-    -- 3. Cập nhật trạng thái đơn hàng
-    UPDATE dbo.[Order]
-    SET Status = N'đã đặt', 
-        Order_time = GETDATE()
-    WHERE Order_ID = @order_id;
+        SELECT @branch_id = Branch_ID, @customer_id = Place_Customer_ID
+        FROM dbo.[Order]
+        WHERE Order_ID = @order_id AND Status = N'trong giỏ';
 
-    -- 4. Tính điểm loyalty từ hàm
-    DECLARE @loyalty_points INT;
+        IF @branch_id IS NULL
+        BEGIN
+            THROW 51009, N'Đơn hàng không tồn tại hoặc đã được đặt trước đó.', 1;
+        END
 
-    SELECT @loyalty_points = Loyalty_points
-    FROM dbo.Customer
-    WHERE Customer_ID = @customer_id;
+        -- =================================================================
+        -- [MỚI] 1.5. KIỂM TRA VÀ TRỪ TỒN KHO (Logic bổ sung)
+        -- =================================================================
+        
+        -- A. Kiểm tra xem có món nào mua quá số lượng tồn kho không
+        DECLARE @OutOfStockProduct NVARCHAR(150);
 
-    -- Tính tổng điểm mới
-    SET @loyalty_points = dbo.fn_CalculateLoyaltyPoints(@customer_id,NULL, NULL);
+        SELECT TOP 1 @OutOfStockProduct = p.Name
+        FROM dbo.Include i
+        JOIN dbo.Product p ON i.Product_ID = p.Product_ID
+        JOIN dbo.Offer o ON i.Product_ID = o.Product_ID AND o.Branch_ID = @branch_id
+        WHERE i.Order_ID = @order_id
+          AND i.Quantity > o.Stock_Quantity;
 
-    -- 5. Cập nhật Loyalty_points
-    UPDATE dbo.Customer
-    SET Loyalty_points = @loyalty_points
-    WHERE Customer_ID = @customer_id;
+        IF @OutOfStockProduct IS NOT NULL
+        BEGIN
+            DECLARE @ErrMsg NVARCHAR(200) = N'Lỗi: Sản phẩm "' + @OutOfStockProduct + N'" không đủ hàng trong kho.';
+            THROW 51002, @ErrMsg, 1;
+        END
 
-    -- 6. Trả về thông báo
-    SELECT 
-        N'Đặt hàng thành công!' AS Message;
+        -- B. Thực hiện trừ tồn kho trong bảng Offer
+        UPDATE o
+        SET o.Stock_Quantity = o.Stock_Quantity - i.Quantity
+        FROM dbo.Offer o
+        JOIN dbo.Include i ON o.Product_ID = i.Product_ID
+        WHERE i.Order_ID = @order_id
+          AND o.Branch_ID = @branch_id;
+
+        -- =================================================================
+        -- 2. CẬP NHẬT TRẠNG THÁI ĐƠN HÀNG (Logic cũ của bạn)
+        -- =================================================================
+        UPDATE dbo.[Order]
+        SET Status = N'đã đặt', 
+            Order_time = GETDATE()
+        WHERE Order_ID = @order_id;
+
+        -- =================================================================
+        -- 3. TÍNH VÀ CẬP NHẬT ĐIỂM LOYALTY (Logic cũ của bạn)
+        -- =================================================================
+        DECLARE @loyalty_points INT;
+
+        -- Lưu ý: Hàm này cần đảm bảo tồn tại và nhận 3 tham số như bạn viết
+        -- Nếu hàm của bạn chỉ có 1 tham số, hãy sửa dòng dưới thành: dbo.fn_CalculateLoyaltyPoints(@customer_id)
+        SET @loyalty_points = dbo.fn_CalculateLoyaltyPoints(@customer_id, NULL, NULL);
+
+        UPDATE dbo.Customer
+        SET Loyalty_points = @loyalty_points
+        WHERE Customer_ID = @customer_id;
+
+        -- Commit giao dịch nếu tất cả thành công
+        COMMIT TRANSACTION;
+
+        -- 4. TRẢ VỀ THÔNG BÁO
+        SELECT N'Đặt hàng thành công!' AS Message;
+
+    END TRY
+    BEGIN CATCH
+        -- Nếu có lỗi, hoàn tác mọi thay đổi (không trừ kho, không update đơn)
+        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+        
+        -- Ném lỗi ra cho Backend
+        DECLARE @ErrorMsg NVARCHAR(4000) = ERROR_MESSAGE();
+        RAISERROR(@ErrorMsg, 16, 1);
+    END CATCH
 END;
 GO
