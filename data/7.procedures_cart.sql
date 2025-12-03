@@ -213,7 +213,11 @@ GO
   Thủ tục Chốt đơn (Checkout)
   Chuyển trạng thái từ 'trong giỏ' -> 'đã đặt'
 ============================================================*/
-CREATE OR ALTER PROCEDURE dbo.sp_Checkout_Order
+IF OBJECT_ID('dbo.sp_Checkout_Order', 'P') IS NOT NULL
+    DROP PROCEDURE dbo.sp_Checkout_Order;
+GO
+
+CREATE PROCEDURE dbo.sp_Checkout_Order
     @order_id INT
 AS
 BEGIN
@@ -278,8 +282,6 @@ BEGIN
         -- =================================================================
         DECLARE @loyalty_points INT;
 
-        -- Lưu ý: Hàm này cần đảm bảo tồn tại và nhận 3 tham số như bạn viết
-        -- Nếu hàm của bạn chỉ có 1 tham số, hãy sửa dòng dưới thành: dbo.fn_CalculateLoyaltyPoints(@customer_id)
         SET @loyalty_points = dbo.fn_CalculateLoyaltyPoints(@customer_id, NULL, NULL);
 
         UPDATE dbo.Customer

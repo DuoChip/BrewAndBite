@@ -399,36 +399,57 @@ BEGIN TRY
     -- =============================================
     -- 12. Order, Delivered_to, Include, Payment, Paid_by
     -- =============================================
-    -- Tạo 5 đơn hàng mẫu
-    DECLARE @CustID INT = (SELECT TOP 1 Customer_ID FROM dbo.Customer);
-    DECLARE @BranchID INT = (SELECT TOP 1 Branch_ID FROM dbo.Branch);
-    
-    -- Loop tạo 5 đơn
-    DECLARE @i INT = 1;
-    WHILE @i <= 5
-    BEGIN
-        INSERT INTO dbo.[Order] (Order_time, Note, Branch_ID, Status, Place_Customer_ID)
-        VALUES (GETDATE(), N'Đơn hàng số ' + CAST(@i AS NVARCHAR), @BranchID, N'đã đặt', @CustID);
-        
-        DECLARE @OrderID INT = SCOPE_IDENTITY();
-        
-        -- Delivered_to: Lấy địa chỉ của khách
-        INSERT INTO dbo.Delivered_to (Order_ID, Delivered_to_Address)
-        SELECT TOP 1 @OrderID, Has_Address FROM dbo.Has WHERE Customer_ID = @CustID;
+     DECLARE @CustID INT;
+     DECLARE @AddrID INT;
+ 
+     -- Tìm 1 khách hàng đã có địa chỉ trong bảng Has
+     SELECT TOP 1 
+        @CustID = h.Customer_ID, 
+        @AddrID = h.Has_Address 
+     FROM dbo.Has h;
 
-        -- Include: Mua 2 món
-        INSERT INTO dbo.Include (Order_ID, Product_ID, Quantity)
-        SELECT TOP 2 @OrderID, Product_ID, 1 FROM dbo.Product ORDER BY NEWID();
+     DECLARE @BranchID INT = (SELECT TOP 1 Branch_ID FROM dbo.Branch);
+ 
+     -- Loop tạo 5 đơn
+     DECLARE @i INT = 1;
+     WHILE @i <= 5
+     BEGIN
+         -- 1. Tạo Đơn hàng (Ban đầu set Total_Amount = 0)
+         INSERT INTO dbo.[Order] (Order_time, Note, Branch_ID, Status, Place_Customer_ID, Total_Amount)
+         VALUES (GETDATE(), N'Đơn hàng mẫu số ' + CAST(@i AS NVARCHAR), @BranchID, N'đã đặt', @CustID, 0);
+     
+         DECLARE @OrderID INT = SCOPE_IDENTITY();
+     
+         -- 2. Thêm địa chỉ giao hàng
+         INSERT INTO dbo.Delivered_to (Order_ID, Delivered_to_Address)
+         VALUES (@OrderID, @AddrID);
 
-        -- Payment & Paid_by
-        INSERT INTO dbo.Payment (Method, Status, Charge_date)
-        VALUES (N'Tiền mặt', N'Thành công', GETDATE());
-        
-        DECLARE @PayID INT = SCOPE_IDENTITY();
-        INSERT INTO dbo.Paid_by (Order_ID, Payment_ID) VALUES (@OrderID, @PayID);
+         -- 3. Thêm món ăn (Random 2 món bất kỳ, số lượng 1)
+         INSERT INTO dbo.Include (Order_ID, Product_ID, Quantity)
+         SELECT TOP 2 @OrderID, Product_ID, 1 
+         FROM dbo.Product 
+         ORDER BY NEWID();
 
-        SET @i = @i + 1;
-    END
+         -- 4. [QUAN TRỌNG] Tính toán và Cập nhật lại Tổng tiền ngay lập tức
+         -- (Vì Trigger đang bị tắt khi nạp dữ liệu mẫu)
+         UPDATE dbo.[Order]
+         SET Total_Amount = (
+            SELECT ISNULL(SUM(i.Quantity * p.Base_price), 0)
+            FROM dbo.Include i
+            JOIN dbo.Product p ON i.Product_ID = p.Product_ID
+            WHERE i.Order_ID = @OrderID
+         )
+         WHERE Order_ID = @OrderID;
+
+         -- 5. Thanh toán
+         INSERT INTO dbo.Payment (Method, Status, Charge_date)
+         VALUES (N'Tiền mặt', N'Thành công', GETDATE());
+     
+         DECLARE @PayID INT = SCOPE_IDENTITY();
+         INSERT INTO dbo.Paid_by (Order_ID, Payment_ID) VALUES (@OrderID, @PayID);
+
+         SET @i = @i + 1;
+     END
 
     -- =============================================
     -- 13. Delivery_record (Đã tích hợp Has_Order_ID)

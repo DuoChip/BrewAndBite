@@ -187,29 +187,38 @@ async function addToCart(productId) {
         }
         
         await loadCart();
-        alert('Đã thêm vào giỏ hàng')
+        showToast('Đã thêm món vào giỏ!', 'success');
     } catch (err) {
         alert(err.message || 'Không thể thêm sản phẩm');
     }
 }
 
-function showToast(message, type = 'info', duration = 3000) {
-    const container = document.getElementById('toast-container');
-    if (!container) return;
-
+function showToast(message, type = 'success') {
+    let container = document.getElementById('toast-container');
+    if (!container) {
+        container = document.createElement('div');
+        container.id = 'toast-container';
+        document.body.appendChild(container);
+    }
     const toast = document.createElement('div');
-    toast.className = `toast ${type}`;
-    toast.textContent = message;
+    toast.className = `custom-toast ${type}`;
+    const icon = type === 'success' ? 'bi-check-circle-fill' : 'bi-exclamation-triangle-fill';
+    
+    toast.innerHTML = `
+        <i class="bi ${icon}"></i>
+        <span>${message}</span>
+    `;
     container.appendChild(toast);
+    requestAnimationFrame(() => {
+        toast.classList.add('show');
+    });
 
-    // Hiện toast
-    setTimeout(() => toast.classList.add('show'), 100);
-
-    // Tự ẩn sau duration
     setTimeout(() => {
         toast.classList.remove('show');
-        setTimeout(() => container.removeChild(toast), 300);
-    }, duration);
+        setTimeout(() => {
+            if (container.contains(toast)) container.removeChild(toast);
+        }, 400); 
+    }, 1500);
 }
 
 
@@ -251,7 +260,12 @@ function renderCart(items, summary, voucher = null, isVip = false) {
         document.getElementById('cartCount').textContent = '0 món';
         document.getElementById('cartSummary').innerHTML = '';
         document.getElementById('voucherSection').style.display = 'none';
-        container.innerHTML = `<div class="empty-state py-5 text-center"><h5 class="text-muted">Giỏ hàng trống</h5><a href="/products" class="btn btn-primary mt-3">Xem thực đơn</a></div>`;
+        container.innerHTML = `
+            <div class="empty-state">
+                <i class="bi bi-cart-x"></i>
+                <h5>Giỏ hàng trống</h5>
+                <a href="/products" class="primary-btn text-decoration-none mt-3 d-inline-block">Xem thực đơn</a>
+            </div>`;
         return;
     }
 
@@ -498,13 +512,8 @@ async function checkout() {
 
         const data = await res.json();
         if (data.success) {
-            alert('Đặt hàng thành công! Cảm ơn bạn đã sử dụng dịch vụ.');
-            
-            // Reset lại UI
-            localStorage.removeItem('selected_branch_id'); 
-            localStorage.removeItem('selected_branch_name');
-            
-            window.location.href = '/'; // Về trang chủ
+            showToast('Đặt hàng thành công!', 'success');
+            await loadCart();
         } else {
             throw new Error(data.message);
         }

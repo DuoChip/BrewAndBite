@@ -10,9 +10,9 @@ console.log('-----------------------');
 
 const config = {
     // Ưu tiên lấy từ .env, nếu không có thì lấy chuỗi cứng (nhưng phải đúng tên user, ko dùng email)
-    user: process.env.DB_USER || 'CloudSA4ab5e19f', 
-    password: process.env.DB_PASSWORD || 'Duoc2005',
-    server: process.env.DB_SERVER || 'duoc25.database.windows.net',
+    user: process.env.DB_USER || 'sa', 
+    password: process.env.DB_PASSWORD || 'midadc1256',
+    server: process.env.DB_SERVER || 'localhost',
     database: process.env.DB_NAME || 'BrewAndBite',
     
     options: {

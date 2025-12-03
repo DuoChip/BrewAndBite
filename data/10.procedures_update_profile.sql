@@ -74,6 +74,10 @@ BEGIN
 END;
 GO
 
+-- 4. Lấy lịch sử đơn hàng
+IF OBJECT_ID('dbo.sp_GetCustomerHistory', 'P') IS NOT NULL
+    DROP PROCEDURE dbo.sp_GetCustomerHistory;
+GO
 
 CREATE PROCEDURE dbo.sp_GetCustomerHistory
       @UserID INT
@@ -102,6 +106,7 @@ CREATE PROCEDURE dbo.sp_GetCustomerHistory
       FROM dbo.[Order] o  -- Note: [Order] if reserved word
       LEFT JOIN dbo.Branch b ON o.Branch_ID = b.Branch_ID  -- LEFT if no branch
       WHERE o.Place_Customer_ID = @UserID  -- Direct: assumes User_ID == Customer_ID
+        AND o.Status <> N'trong giỏ'
       ORDER BY o.Order_time DESC;
   END;
   GO
