@@ -21,8 +21,10 @@ router.get('/list', async (req, res) => {
                     WHEN GETDATE() < Validity_Start_date THEN 'Chưa có hiệu lực'
                     WHEN GETDATE() > Validity_End_date THEN 'Đã hết hạn'
                     ELSE 'Còn hiệu lực'
-                END AS status
-            FROM dbo.Voucher
+
+                    END AS status
+                    FROM dbo.Voucher
+                WHERE Name <> 'VIP_LOYALTY_10' 
             ORDER BY Voucher_ID DESC
         `);
         res.json({ success: true, data: result.recordset });
