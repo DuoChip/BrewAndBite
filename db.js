@@ -10,8 +10,8 @@ console.log('-----------------------');
 
 const config = {
     // Ưu tiên lấy từ .env, nếu không có thì lấy chuỗi cứng (nhưng phải đúng tên user, ko dùng email)
-    user: process.env.DB_USER || 'sa', 
-    password: process.env.DB_PASSWORD || 'midadc1256',
+    user: process.env.DB_USER || '', 
+    password: process.env.DB_PASSWORD || '',
     server: process.env.DB_SERVER || 'localhost',
     database: process.env.DB_NAME || 'BrewAndBite',
     
