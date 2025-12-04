@@ -165,7 +165,7 @@ DATABASE_ASSIGNMENT2/
 ### 8. Profile
 ![Demo Profile](./public/gif/profile.gif)
 
-### 9. Deals
+### 9. Product Management
 ![Demo Product Management](./public/gif/product-management.gif)
 ---
 
