@@ -257,8 +257,6 @@ DATABASE_ASSIGNMENT2/
 
 **Bài tập lớn 2**: Hệ Cơ sở dữ liệu (Database Assignment 2)
 
-Dưới đây là nội dung bổ sung cho file `README.md`. Bạn có thể thay thế mục **Cài đặt** cũ bằng mục chi tiết hơn dưới đây, và thêm mục **Hỗ trợ** vào cuối file.
-
 ---
 
 ## ❓ Thắc mắc & Báo lỗi (Issues)
