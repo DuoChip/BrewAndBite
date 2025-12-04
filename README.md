@@ -1,4 +1,4 @@
-# ☕ Hệ thống Quản lý Brew & Bite (Full Stack)
+# ☕ Hệ thống Quản lý Brew & Bite
 
 ## 📖 Mô tả
 Ứng dụng web toàn diện quản lý chuỗi cửa hàng cà phê **Brew & Bite**, được xây dựng trên nền tảng **Node.js** (Express) kết nối trực tiếp với **MS SQL Server**. Hệ thống hỗ trợ đầy đủ quy trình từ đặt hàng, quản lý kho, báo cáo doanh thu đến tích điểm thành viên.
@@ -50,7 +50,7 @@ Mở file `db.js` (hoặc `server.js` tùy cấu trúc của bạn) và chỉnh 
 
 ```javascript
 const config = {
-    user: '[username]',             // Tên đăng nhập SQL của bạn
+    user: '[username]',            // Tên đăng nhập SQL của bạn
     password: '[your_password]',   // Mật khẩu SQL của bạn
     server: 'localhost', 
     database: 'BrewAndBite',
@@ -144,35 +144,35 @@ DATABASE_ASSIGNMENT2/
 ### 1. Login
 ![Demo Login](./public/gif/login.gif)
 
-### 1. Trang chủ
+### 2. Trang chủ
 *(Dán GIF demo cảnh lướt menu, thêm vào giỏ, chọn chi nhánh và checkout tại đây)*
 ![Demo Home](./public/gif/home.gif)
 
-### 2. Menu
+### 3. Menu
 *(Dán GIF demo cảnh thêm sửa xóa món trong giỏ, áp mã giảm giá)*
 ![Demo Menu](./public/gif/menu.gif)
 
-### 3. Branch
+### 4. Branch
 *(Dán GIF demo cảnh vào profile, thêm địa chỉ chọn Quận -> ra Phường)*
 ![Demo Branch](./public/gif/branch.gif)
 
-### 4. Deals
+### 5. Deals
 *(Dán GIF demo trang quản lý sản phẩm và xem biểu đồ báo cáo)*
 ![Demo Deals](./public/gif/deals.gif)
 
-### 5. Cart
+### 6. Cart
 *(Dán GIF demo trang quản lý sản phẩm và xem biểu đồ báo cáo)*
 ![Demo Cart](./public/gif/cart.gif)
 
-### 6. Info
+### 7. Info
 *(Dán GIF demo trang quản lý sản phẩm và xem biểu đồ báo cáo)*
 ![Demo Info](./public/gif/info.png)
 
-### 7. Profile
+### 8. Profile
 *(Dán GIF demo trang quản lý sản phẩm và xem biểu đồ báo cáo)*
 ![Demo Profile](./public/gif/profile.gif)
 
-### 8. Deals
+### 9. Deals
 *(Dán GIF demo trang quản lý sản phẩm và xem biểu đồ báo cáo)*
 ![Demo Product Management](./public/gif/product-management.gif)
 ---
