@@ -285,7 +285,7 @@ BEGIN TRY
     -- 6. Category & Product
     -- =============================================
     INSERT INTO dbo.Category (Name, Description)
-    VALUES (N'Cà phê', N'Hạt Arabica & Robusta'), (N'Trà', N'Lá trà tươi'), (N'Bánh', N'Bánh ngọt Pháp'), (N'Sinh tố', N'Trái cây tươi'), (N'Đá xay', N'Mát lạnh');
+    VALUES (N'Cà phê', N'Hạt Arabica & Robusta'), (N'Trà', N'Lá trà tươi'), (N'Đồ ngọt', N'Bánh kẹo'), (N'Sinh tố', N'Trái cây tươi'), (N'Đá xay', N'Mát lạnh');
 
     INSERT INTO dbo.Product (Name, Description, Base_price, Status)
     VALUES
@@ -293,7 +293,7 @@ BEGIN TRY
       (N'Cà phê sữa',     N'Ngọt ngào sữa đặc',    35000, N'Đang bán'),
       (N'Trà đào cam sả', N'Thanh mát giải nhiệt', 45000, N'Đang bán'),
       (N'Trà sữa Olong nướng', N'Trà sữa thơm ngon', 45000, N'Đang bán'),
-      (N'Croissant',      N'Bánh sừng trâu bơ Pháp', 30000, N'Đang bán'),
+      (N'Bánh Croissant',      N'Bánh sừng trâu bơ Pháp', 30000, N'Đang bán'),
       (N'Sinh tố bơ',     N'Béo ngậy',             50000, N'Đang bán');
 
     -- Belong_to
@@ -301,10 +301,10 @@ BEGIN TRY
     SELECT p.Product_ID, c.Category_ID
     FROM dbo.Product p JOIN dbo.Category c ON 
     (p.Name LIKE N'%Cà phê%' AND c.Name = N'Cà phê') OR
-    (p.Name LIKE N'%Trà%' AND c.Name = N'Trà') OR
     (p.Name LIKE N'%Trà sữa%' AND c.Name = N'Trà sữa') OR
+    ((p.Name LIKE N'%Trà%' AND p.NAME NOT LIKE N'Trà sữa') AND c.Name = N'Trà') OR
     (p.Name LIKE N'%Sinh tố%' AND c.Name = N'Sinh tố') OR
-    (p.Name LIKE N'%Bánh%' AND c.Name = N'Bánh');
+    ((p.Name LIKE N'%Bánh%' OR p.Name LIKE N'%Kẹo%')  AND c.Name = N'Đồ ngọt');
 
     -- =============================================
     -- 7. Offer (Phân phối SP về CN)

@@ -2,12 +2,6 @@
 var sql = require('mssql');
 require('dotenv').config();
 
-// --- LOG KIỂM TRA GIÁ TRỊ (Xóa sau khi fix xong) ---
-console.log('--- DB CONFIG CHECK ---');
-console.log('User:', process.env.DB_USER); 
-console.log('Server:', process.env.DB_SERVER);
-console.log('-----------------------');
-
 const config = {
     // Ưu tiên lấy từ .env, nếu không có thì lấy chuỗi cứng (nhưng phải đúng tên user, ko dùng email)
     user: process.env.DB_USER || '', 

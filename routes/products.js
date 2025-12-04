@@ -45,22 +45,49 @@ router.get('/', async (req, res) => {
     }
 });
 
+router.get('/category-counts', async (req, res) => {
+    try {
+        const pool = await poolPromise;
+        
+        const result = await pool.request().query(`
+            SELECT 
+                dbo.fn_Count_Products_Cursor('ALL')      AS all_count,
+                dbo.fn_Count_Products_Cursor(N'Cà phê')  AS coffee_count,
+                dbo.fn_Count_Products_Cursor(N'Trà sữa') AS milk_count,
+                dbo.fn_Count_Products_Cursor(N'Trà')     AS tea_count,
+                dbo.fn_Count_Products_Cursor(N'Sinh tố')  AS juice_count,
+                dbo.fn_Count_Products_Cursor(N'Đồ ngọt')    AS dessert_count
+        `);
+
+        // Trả về dòng đầu tiên chứa các cột count
+        res.json({
+            success: true,
+            data: result.recordset[0]
+        });
+
+    } catch (err) {
+        console.error('Category Count Error:', err);
+        res.status(500).json({ success: false, message: err.message });
+    }
+});
+
 // GET: Lấy chi tiết 1 sản phẩm (Dùng cho Edit Form)
 router.get('/:id', async (req, res) => {
     try {
         const productId = parseInt(req.params.id);
         const pool = await poolPromise;
         
-        // [SỬA QUERY] Join thêm bảng Offer để lấy tổng tồn kho
+        // [SỬA QUERY]: Bỏ @branch_id, thay bằng SUM(Stock_Quantity)
+        // Vì Admin cần xem tổng số lượng đang có trong hệ thống
         const result = await pool.request()
             .input('product_id', sql.Int, productId)
             .query(`
                 SELECT 
                     p.*,
                     (
-                        SELECT Stock_Quantity 
+                        SELECT ISNULL(SUM(Stock_Quantity), 0)
                         FROM dbo.Offer 
-                        WHERE Product_ID = p.Product_ID AND Branch_ID = @branch_id
+                        WHERE Product_ID = p.Product_ID
                     ) AS Stock_Quantity
                 FROM dbo.Product p
                 WHERE p.Product_ID = @product_id
@@ -69,9 +96,18 @@ router.get('/:id', async (req, res) => {
         if (result.recordset.length === 0) {
             return res.status(404).json({ success: false, message: 'Không tìm thấy sản phẩm' });
         }
-        
-        res.json({ success: true, data: result.recordset[0] });
+    
+        const product = result.recordset[0];
+        const statusReverseMap = {
+            'Đang bán': 'available',
+            'Hết hàng': 'out_of_stock',
+            'Ngừng kinh doanh': 'discontinued'
+        };
+        product.status_key = statusReverseMap[product.Status] || 'available';
+
+        res.json({ success: true, data: product });
     } catch (err) {
+        console.error('Lỗi lấy chi tiết sản phẩm:', err);
         res.status(500).json({ success: false, message: err.message });
     }
 });

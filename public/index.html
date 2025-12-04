@@ -176,12 +176,37 @@
                 </div>
             </div>
         </div>
-        <button class="chip active" data-category="all" onclick="filterByCategory(this)">Tất cả</button>
+        <!-- <button class="chip active" data-category="all" onclick="filterByCategory(this)">Tất cả</button>
         <button class="chip" data-category="coffee" onclick="filterByCategory(this)">☕ Cà phê</button>
         <button class="chip" data-category="tea" onclick="filterByCategory(this)">🍵 Trà</button>
         <button class="chip" data-category="juice" onclick="filterByCategory(this)">🍹 Đá xay</button>
         <button class="chip" data-category="milk" onclick="filterByCategory(this)">🧋 Trà sữa</button>
-        <button class="chip" data-category="dessert" onclick="filterByCategory(this)">🍰 Bánh ngọt</button>
+        <button class="chip" data-category="dessert" onclick="filterByCategory(this)">🍰 Đồ ngọt</button> -->
+
+        <button class="chip active" data-category="all" onclick="filterByCategory(this)">
+            Tất cả <small id="cnt-all" class="ms-1 fw-bold"></small>
+        </button>
+
+        <button class="chip" data-category="coffee" onclick="filterByCategory(this)">
+            ☕ Cà phê <small id="cnt-coffee" class="ms-1 fw-bold"></small>
+        </button>
+
+        <button class="chip" data-category="tea" onclick="filterByCategory(this)">
+            🍵 Trà <small id="cnt-tea" class="ms-1 fw-bold"></small>
+        </button>
+
+        <button class="chip" data-category="juice" onclick="filterByCategory(this)">
+            🥤 Sinh tố <small id="cnt-juice" class="ms-1 fw-bold"></small>
+        </button>
+
+        <button class="chip" data-category="milk" onclick="filterByCategory(this)">
+            🧋 Trà sữa <small id="cnt-milk" class="ms-1 fw-bold"></small>
+        </button>
+
+        <button class="chip" data-category="dessert" onclick="filterByCategory(this)">
+            🍰 Đồ ngọt <small id="cnt-dessert" class="ms-1 fw-bold"></small>
+        </button>
+
     </div>
 
     <!-- Product Grid -->
@@ -219,6 +244,14 @@
         let allProducts = [];
         let filteredProducts = [];
         let currentCategory = 'all';
+        let cachedCounts = {
+            all_count: 0,
+            coffee_count: 0,
+            tea_count: 0,
+            juice_count: 0,
+            milk_count: 0,
+            dessert_count: 0
+        };
 
         async function fetchProducts() {
             try {
@@ -253,6 +286,53 @@
             } catch (err) {
                 document.getElementById('resultCount').textContent = 'Lỗi: ' + err.message;
             }
+        }
+
+        async function loadCategoryCounts() {
+            try {
+                const res = await fetch('/api/products/category-counts');
+                const json = await res.json();
+
+                if (json.success && json.data) {
+                    const c = json.data;
+
+                    cachedCounts = c;
+
+                    updateCountBadge('cnt-all', c.all_count);
+                    updateCountBadge('cnt-coffee', c.coffee_count);
+                    updateCountBadge('cnt-tea', c.tea_count);
+                    updateCountBadge('cnt-juice', c.juice_count);
+                    updateCountBadge('cnt-milk', c.milk_count);
+                    updateCountBadge('cnt-dessert', c.dessert_count);
+
+                    updateResultCountText('all');
+                }
+            } catch (err) {
+                console.error('Không tải được số lượng danh mục', err);
+            }
+        }
+
+        function updateResultCountText(category) {
+            const el = document.getElementById('resultCount');
+            let count = 0;
+
+            // Mapping: Tên category HTML -> Key trong JSON API
+            switch (category) {
+                case 'all': count = cachedCounts.all_count; break;
+                case 'coffee': count = cachedCounts.coffee_count; break;
+                case 'tea': count = cachedCounts.tea_count; break;
+                case 'juice': count = cachedCounts.juice_count; break;
+                case 'milk': count = cachedCounts.milk_count; break;
+                case 'dessert': count = cachedCounts.dessert_count; break;
+                default: count = 0;
+            }
+
+            el.textContent = `Hiển thị ${count} món`;
+        }
+
+        function updateCountBadge(id, count) {
+            const el = document.getElementById(id);
+            if (el) el.textContent = `(${count || 0})`;
         }
 
         function filterByCategory(btn) {
@@ -306,6 +386,13 @@
                 }
             });
             renderProducts();
+
+            if (searchValue === '') {
+                updateResultCountText(currentCategory);
+            } else {
+                // Nếu đang tìm kiếm -> Dùng số lượng thực tế tìm được trên màn hình
+                document.getElementById('resultCount').textContent = `Tìm thấy ${filteredProducts.length} kết quả`;
+            }
         }
 
         function clearFilters() {
@@ -405,6 +492,7 @@
 
         document.addEventListener('DOMContentLoaded', () => {
             fetchProducts();
+            loadCategoryCounts();
         });
     </script>
 </body>
