@@ -145,35 +145,27 @@ DATABASE_ASSIGNMENT2/
 ![Demo Login](./public/gif/login.gif)
 
 ### 2. Trang chủ
-*(Dán GIF demo cảnh lướt menu, thêm vào giỏ, chọn chi nhánh và checkout tại đây)*
 ![Demo Home](./public/gif/home.gif)
 
 ### 3. Menu
-*(Dán GIF demo cảnh thêm sửa xóa món trong giỏ, áp mã giảm giá)*
 ![Demo Menu](./public/gif/menu.gif)
 
 ### 4. Branch
-*(Dán GIF demo cảnh vào profile, thêm địa chỉ chọn Quận -> ra Phường)*
 ![Demo Branch](./public/gif/branch.gif)
 
 ### 5. Deals
-*(Dán GIF demo trang quản lý sản phẩm và xem biểu đồ báo cáo)*
 ![Demo Deals](./public/gif/deals.gif)
 
 ### 6. Cart
-*(Dán GIF demo trang quản lý sản phẩm và xem biểu đồ báo cáo)*
 ![Demo Cart](./public/gif/cart.gif)
 
 ### 7. Info
-*(Dán GIF demo trang quản lý sản phẩm và xem biểu đồ báo cáo)*
 ![Demo Info](./public/gif/info.png)
 
 ### 8. Profile
-*(Dán GIF demo trang quản lý sản phẩm và xem biểu đồ báo cáo)*
 ![Demo Profile](./public/gif/profile.gif)
 
 ### 9. Deals
-*(Dán GIF demo trang quản lý sản phẩm và xem biểu đồ báo cáo)*
 ![Demo Product Management](./public/gif/product-management.gif)
 ---
 
